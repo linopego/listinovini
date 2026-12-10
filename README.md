@@ -11,7 +11,7 @@ Stack: Next.js 16 (App Router, Cache Components) · TypeScript · Prisma 7 + Pos
 3. Lancia (o rilancia) il deploy. Non servono altre variabili.
 
 A ogni build `vercel.json` esegue `npm run vercel-build`:
-controllo dell'ambiente → migrazioni → seed (non tocca nulla se i vini ci sono già) → build.
+controllo dell'ambiente → test → migrazioni → seed (non tocca nulla se i vini ci sono già) → build.
 
 **Primo accesso.** Finché il database non ha utenti, le ultime righe del log della build
 mostrano un riquadro «PRIMO ACCESSO» con l'indirizzo del retro e un codice. Aprendo `/admin`
