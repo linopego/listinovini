@@ -24,7 +24,7 @@ async function Gate({ children }: { children: React.ReactNode }) {
     <>
       <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-1 px-1.5">
-          <RetroNav />
+          <RetroNav isAdmin={user.role === "ADMIN"} userLabel={`${user.name} · ${user.role === "ADMIN" ? "Admin" : "Sala"}`} />
           <div className="flex shrink-0 items-center gap-0.5">
             <ListModeSwitch
               key={`${status.listMode}:${status.mode}`}
@@ -33,7 +33,7 @@ async function Gate({ children }: { children: React.ReactNode }) {
               lateStartsAt={venue.lateStartsAt}
               lateEndsAt={venue.lateEndsAt}
             />
-            <LogoutButton compact />
+            {user.role !== "ADMIN" && <LogoutButton compact />}
           </div>
         </div>
       </header>

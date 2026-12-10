@@ -46,7 +46,8 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 const getSnapshot = () => toasts;
-const getServerSnapshot = (): ToastData[] => [];
+const NO_TOASTS: ToastData[] = [];
+const getServerSnapshot = () => NO_TOASTS;
 
 export function Toaster() {
   const items = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);

@@ -70,4 +70,8 @@ Obbligatoria è solo `DATABASE_URL`. Le altre hanno un valore di ripiego (`lib/e
 - `lib/stock.ts` — unica funzione per ogni movimento di magazzino (transazione, incremento atomico, mai sotto zero, annullamento, conta), con i test in `lib/stock.test.ts`
 - `lib/retro.ts` — locale dell'utente, listino attivo, elenco giacenze del retro
 - `app/admin/(retro)/` — Magazzino (`/admin`), Conta (`/admin/conta`) e le Server Actions (`actions.ts`)
+- `app/admin/(retro)/listino/` — Listino (solo admin): prezzi in riga, scheda del vino, duplica, archivia, sezioni, prezzi in blocco
+- `app/admin/(retro)/impostazioni/` — Impostazioni (solo admin): orari e maggiorazione, magazzino, nota, QR (`qr/route.ts`, SVG e PNG), utenti
+- `lib/prezzi.ts` — importi scritti a mano, modifica in blocco arrotondata ai 5 €, margine (test in `lib/prezzi.test.ts`)
+- `lib/qr.ts` — indirizzo pubblico della carta (`SITE_URL` + `/gelsi`) e generazione del QR
 - `components/admin/` — schermate del retro; `components/ui/` — pulsanti, campi, pannelli e avvisi nello stile di shadcn/ui, scritti a mano

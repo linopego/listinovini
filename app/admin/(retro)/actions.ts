@@ -5,17 +5,16 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { resolveMode, resolvePrice, MODE_LABEL } from "@/lib/listino";
 import { getRetroVenue, type RetroVenue } from "@/lib/retro";
-import { authorize, ForbiddenError, type SessionUser } from "@/lib/session";
+import { run, type ActionResult } from "@/lib/action";
+import { authorize, type SessionUser } from "@/lib/session";
 import { applyCount, MAX_QUANTITY, moveStock, reverseMovement, StockError, type CountResult } from "@/lib/stock";
 import { venueTag } from "@/lib/venue-data";
 
 /*
  * Azioni del magazzino. Ognuna controlla sessione e ruolo per prima cosa (authorize),
  * valida l'input con zod e verifica che il vino sia del locale dell'utente.
- * Rispondono sempre con { ok: true, … } oppure { ok: false, error } in italiano.
+ * Rispondono sempre con { ok: true, … } oppure { ok: false, error } in italiano (lib/action.ts).
  */
-
-export type ActionResult<T extends object = object> = ({ ok: true } & T) | { ok: false; error: string };
 
 /** Lo STAFF può annullare solo i propri movimenti, entro questo tempo. */
 const STAFF_UNDO_MS = 15 * 60_000;
@@ -23,17 +22,6 @@ const STAFF_UNDO_MS = 15 * 60_000;
 const id = z.string().trim().min(1).max(64);
 const quantity = z.coerce.number().int().min(1).max(MAX_QUANTITY);
 const note = z.string().trim().max(200).optional().nullable();
-
-async function run<T extends object>(fn: () => Promise<T>): Promise<ActionResult<T>> {
-  try {
-    return { ok: true, ...(await fn()) };
-  } catch (err) {
-    if (err instanceof ForbiddenError || err instanceof StockError) return { ok: false, error: err.message };
-    if (err instanceof z.ZodError) return { ok: false, error: "Dati non validi." };
-    console.error("[magazzino]", err);
-    return { ok: false, error: "Operazione non riuscita. Riprova." };
-  }
-}
 
 async function wineOfVenue(venue: RetroVenue, wineId: string) {
   const wine = await db.wine.findFirst({
@@ -62,7 +50,7 @@ async function context(...roles: SessionUser["role"][]) {
 
 /** −1 vendita. Salva il prezzo in vigore in questo momento (modalità e promo comprese). */
 export async function sellOne(wineId: string): Promise<ActionResult<{ movementId: string; stockAfter: number }>> {
-  return run(async () => {
+  return run("magazzino", async () => {
     const { user, venue } = await context("ADMIN", "STAFF");
     const wine = await wineOfVenue(venue, id.parse(wineId));
     const now = new Date();
@@ -86,7 +74,7 @@ export async function restock(
   qty: number,
   noteText?: string | null,
 ): Promise<ActionResult<{ movementId: string; stockAfter: number }>> {
-  return run(async () => {
+  return run("magazzino", async () => {
     const { user, venue } = await context("ADMIN", "STAFF");
     const wine = await wineOfVenue(venue, id.parse(wineId));
     const result = await moveStock(db, {
@@ -107,7 +95,7 @@ export async function recordLoss(
   qty: number,
   noteText?: string | null,
 ): Promise<ActionResult<{ movementId: string; stockAfter: number }>> {
-  return run(async () => {
+  return run("magazzino", async () => {
     const { user, venue } = await context("ADMIN", "STAFF");
     const wine = await wineOfVenue(venue, id.parse(wineId));
     const result = await moveStock(db, {
@@ -124,7 +112,7 @@ export async function recordLoss(
 
 /** "Annulla": movimento contrario. Lo STAFF solo sui propri, entro 15 minuti; l'ADMIN su tutti. */
 export async function undoMovement(movementId: string): Promise<ActionResult<{ wineId: string; stockAfter: number; delta: number }>> {
-  return run(async () => {
+  return run("magazzino", async () => {
     const { user, venue } = await context("ADMIN", "STAFF");
     const movement = await db.stockMovement.findFirst({
       where: { id: id.parse(movementId), wine: { venueId: venue.id } },
@@ -147,7 +135,7 @@ const countSchema = z
 
 /** Conta inventario: ADJUSTMENT per ogni differenza e trackStock acceso per ogni vino contato. */
 export async function saveCount(entries: { wineId: string; counted: number }[]): Promise<ActionResult<CountResult>> {
-  return run(async () => {
+  return run("magazzino", async () => {
     const { user, venue } = await context("ADMIN", "STAFF");
     const parsed = countSchema.parse(entries);
     const owned = await db.wine.count({ where: { venueId: venue.id, id: { in: parsed.map((e) => e.wineId) } } });
@@ -160,7 +148,7 @@ export async function saveCount(entries: { wineId: string; counted: number }[]):
 
 /** Comando rapido del listino (solo ADMIN): Auto, Cena o Dopocena. */
 export async function setListMode(mode: string): Promise<ActionResult<{ label: string }>> {
-  return run(async () => {
+  return run("magazzino", async () => {
     const { venue } = await context("ADMIN");
     const listMode = z.enum(["AUTO", "DINNER", "LATE"]).parse(mode);
     const updated = await db.venue.update({
