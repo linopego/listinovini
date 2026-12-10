@@ -5,7 +5,8 @@ import { z } from "zod";
 import { ActionError, retroContext, run, type ActionResult } from "@/lib/action";
 import { db } from "@/lib/db";
 import { MAX_CENTS } from "@/lib/prezzi";
-import { FIXED_MIN_CENTS, fromLocalInput, PERCENT_MAX, PERCENT_MIN, TITLE_MAX } from "@/lib/promo";
+import { fromLocalInput } from "@/lib/ora-locale";
+import { FIXED_MIN_CENTS, PERCENT_MAX, PERCENT_MIN, TITLE_MAX } from "@/lib/promo";
 import type { RetroVenue } from "@/lib/retro";
 import { venueTag } from "@/lib/venue-data";
 

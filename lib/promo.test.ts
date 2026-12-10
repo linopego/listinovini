@@ -1,16 +1,14 @@
 import { describe, expect, test } from "vitest";
 import {
-  addLocalDays,
   formatPromoDate,
   formatPromoWhen,
-  fromLocalInput,
   parsePromoValue,
   previewPromo,
   promoStatus,
   promoValueLabel,
-  toLocalInput,
   weekPreset,
 } from "@/lib/promo";
+import { addLocalDays, fromLocalInput, toLocalInput } from "@/lib/ora-locale";
 
 const TZ = "Europe/Rome";
 const RULES = { lateThresholdCents: 5000, lateMarkupLowCents: 1500, lateMarkupHighCents: 2000 };

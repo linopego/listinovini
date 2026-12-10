@@ -13,12 +13,11 @@ import { Switch } from "@/components/ui/switch";
 import { showToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { formatEuro, MODE_LABEL, type PromoScope, type PromoType } from "@/lib/listino";
+import { addLocalDays, fromLocalInput, toLocalInput } from "@/lib/ora-locale";
 import { euroInput } from "@/lib/prezzi";
 import {
-  addLocalDays,
   formatPromoDate,
   formatPromoWhen,
-  fromLocalInput,
   parsePromoValue,
   PERCENT_MAX,
   PERCENT_MIN,
@@ -26,7 +25,6 @@ import {
   PROMO_SCOPE_LABEL,
   promoStatus,
   TITLE_MAX,
-  toLocalInput,
   WEEK_TITLE,
   weekPreset,
   type PromoStatus,

@@ -1,7 +1,8 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { displayName, lowStockThreshold, resolveMode, visibility, type Mode, type PromoScope, type PromoType } from "@/lib/listino";
-import { formatPromoWhen, PROMO_STATUS_ORDER, promoStatus, toLocalInput, type PromoStatus } from "@/lib/promo";
+import { toLocalInput } from "@/lib/ora-locale";
+import { formatPromoWhen, PROMO_STATUS_ORDER, promoStatus, type PromoStatus } from "@/lib/promo";
 import type { ListMode } from "@/generated/prisma/enums";
 import type { SessionUser } from "@/lib/session";
 
