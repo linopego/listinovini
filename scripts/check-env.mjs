@@ -1,29 +1,29 @@
-// Controllo prima della build su Vercel: elenca in chiaro le variabili mancanti.
-const required = {
-  DATABASE_URL: "collega il database Neon dal tab Storage del progetto (la crea Vercel)",
-  AUTH_SECRET: "aggiungila in Settings → Environment Variables",
-  SITE_URL: "aggiungila in Settings → Environment Variables (es. https://listinovini.vercel.app)",
-};
-const optional = {
-  SEED_ADMIN_EMAIL: "senza, il seed non crea l'utente ADMIN",
-  SEED_ADMIN_PASSWORD: "senza, il seed non crea l'utente ADMIN",
-};
-
+// Controllo prima della build su Vercel. Obbligatorio è solo il database:
+// tutte le altre variabili hanno un valore di ripiego (vedi lib/env.ts).
 const env = process.env.VERCEL_ENV ?? "locale";
-const missing = Object.entries(required).filter(([k]) => !process.env[k]?.trim());
-for (const [k, why] of Object.entries(optional)) {
-  if (!process.env[k]?.trim()) console.warn(`⚠ Manca ${k}: ${why}.`);
-}
-if (missing.length > 0) {
-  console.error(`\n✗ Variabili d'ambiente mancanti (ambiente: ${env}):`);
-  for (const [k, why] of missing) console.error(`  - ${k}: ${why}`);
+const has = (k) => !!process.env[k]?.trim();
+
+if (!has("DATABASE_URL")) {
+  console.error(`\n✗ Manca DATABASE_URL (ambiente: ${env}).`);
+  console.error("  Collega il database Neon dal tab Storage del progetto: la variabile la crea Vercel.");
   // Se il database è collegato con un altro prefisso, mostriamo i nomi trovati (mai i valori).
-  const dbLike = Object.keys(process.env).filter((k) => /(DATABASE|POSTGRES|PG).*URL/.test(k) && k !== "DATABASE_URL");
-  if (!process.env.DATABASE_URL && dbLike.length > 0) {
-    console.error(`\n  Trovate altre variabili del database: ${dbLike.join(", ")}.`);
-    console.error("  Probabilmente Neon è collegato con un prefisso diverso da DATABASE: ricollegalo senza prefisso personalizzato.");
+  const dbLike = Object.keys(process.env).filter((k) => /(DATABASE|POSTGRES|PG).*URL/.test(k));
+  if (dbLike.length > 0) {
+    console.error(`  Trovate altre variabili del database: ${dbLike.join(", ")}.`);
+    console.error("  Neon è collegato con un prefisso diverso da DATABASE: ricollegalo senza prefisso personalizzato.");
   }
-  console.error("\nDopo averle inserite, rifai il deploy (Deployments → ultimo deploy → Redeploy).\n");
+  console.error("  Poi rifai il deploy (Deployments → ultimo deploy → Redeploy).\n");
   process.exit(1);
 }
-console.log(`✓ Variabili d'ambiente presenti (ambiente: ${env}).`);
+
+console.log(`✓ Database collegato (ambiente: ${env}).`);
+try {
+  // Solo la regione, utile per tenere sito e database vicini. Mai credenziali nel log.
+  const region = new URL(process.env.DATABASE_URL).hostname.match(/\.([a-z]+-[a-z]+-\d)\./)?.[1];
+  if (region) console.log(`  Regione del database: ${region}`);
+} catch {}
+if (!has("AUTH_SECRET")) console.log("  AUTH_SECRET non impostata: la chiave delle sessioni viene derivata dal database.");
+if (!has("SITE_URL")) console.log("  SITE_URL non impostata: si usa l'indirizzo assegnato da Vercel.");
+if (!has("SEED_ADMIN_EMAIL") || !has("SEED_ADMIN_PASSWORD")) {
+  console.log("  SEED_ADMIN_* non impostate: l'amministratore si crea al primo accesso da /admin.");
+}

@@ -5,12 +5,10 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { z } from "zod";
 import type { Role } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
+import { authSecret, ensureAuthUrl } from "@/lib/env";
 import { clearFailures, isLimited, recordFailure } from "@/lib/rate-limit";
 
-// Fuori da Vercel NextAuth ha bisogno dell'indirizzo pubblico: lo ricaviamo da SITE_URL.
-if (!process.env.VERCEL && !process.env.NEXTAUTH_URL && process.env.SITE_URL) {
-  process.env.NEXTAUTH_URL = process.env.SITE_URL;
-}
+ensureAuthUrl();
 
 const MAX_PER_ACCOUNT = 5; // tentativi falliti per email+IP ogni 15 minuti
 const MAX_PER_IP = 20; // tentativi falliti per IP ogni 15 minuti
@@ -32,7 +30,10 @@ function clientIp(headers: Record<string, unknown> | undefined): string {
 }
 
 export const authOptions: AuthOptions = {
-  secret: process.env.AUTH_SECRET,
+  // Letto alla richiesta, non al caricamento del modulo.
+  get secret() {
+    return authSecret();
+  },
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
   pages: { signIn: "/admin/login", error: "/admin/login" },
   providers: [

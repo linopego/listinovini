@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { authSecret, ensureAuthUrl } from "@/lib/env";
+
+ensureAuthUrl();
 
 /**
  * Primo filtro per il retro: senza sessione si va al login.
@@ -14,7 +17,7 @@ export async function proxy(request: NextRequest) {
   if (isLogin) {
     response = NextResponse.next();
   } else {
-    const token = await getToken({ req: request, secret: process.env.AUTH_SECRET });
+    const token = await getToken({ req: request, secret: authSecret() });
     if (token) {
       response = NextResponse.next();
     } else {

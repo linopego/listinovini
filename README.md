@@ -8,14 +8,20 @@ Stack: Next.js 16 (App Router, Cache Components) · TypeScript · Prisma 7 + Pos
 
 1. Su Vercel importa il repository GitHub.
 2. Progetto → **Storage** → collega un database **Neon**: crea da solo `DATABASE_URL` e `DATABASE_URL_UNPOOLED`.
-3. Progetto → **Settings → Environment Variables**: aggiungi `AUTH_SECRET`, `SITE_URL`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`.
-4. Lancia (o rilancia) il deploy. A ogni build `vercel.json` esegue `npm run vercel-build`:
-   migrazioni → seed (non tocca nulla se i vini ci sono già) → build.
+3. Lancia (o rilancia) il deploy. Non servono altre variabili.
+
+A ogni build `vercel.json` esegue `npm run vercel-build`:
+controllo dell'ambiente → migrazioni → seed (non tocca nulla se i vini ci sono già) → build.
+
+**Primo accesso.** Finché il database non ha utenti, le ultime righe del log della build
+mostrano un riquadro «PRIMO ACCESSO» con l'indirizzo del retro e un codice. Aprendo `/admin`
+si crea l'amministratore (nome, email, password, codice). Appena esiste un utente il codice
+non serve più e la pagina torna a essere il normale login.
 
 ## Avvio in locale
 
 ```bash
-cp .env.example .env        # compila DATABASE_URL, AUTH_SECRET, SEED_ADMIN_*
+cp .env.example .env        # compila almeno DATABASE_URL
 npm install                 # genera anche il client Prisma
 npm run db:migrate          # applica le migrazioni
 npm run db:seed             # locale, sezioni, 61 vini e utente ADMIN
@@ -27,13 +33,15 @@ Alla fine stampa sempre il controllo (61 vini, 8.040 € cena, 9.140 € dopocen
 
 ## Variabili d'ambiente
 
-| Nome | A cosa serve |
-|---|---|
-| `DATABASE_URL` | connessione PostgreSQL usata dall'app (pooled) |
-| `DATABASE_URL_UNPOOLED` | facoltativa: connessione diretta per migrazioni e seed |
-| `AUTH_SECRET` | firma delle sessioni (`openssl rand -base64 32`) |
-| `SITE_URL` | indirizzo pubblico, per il QR e per il login fuori da Vercel |
-| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | primo utente ADMIN creato dal seed |
+Obbligatoria è solo `DATABASE_URL`. Le altre hanno un valore di ripiego (`lib/env.ts`).
+
+| Nome | A cosa serve | Se manca |
+|---|---|---|
+| `DATABASE_URL` | connessione PostgreSQL usata dall'app (pooled) | la build si ferma |
+| `DATABASE_URL_UNPOOLED` | connessione diretta per migrazioni e seed | si usa `DATABASE_URL` |
+| `AUTH_SECRET` | firma delle sessioni | derivata da `DATABASE_URL` |
+| `SITE_URL` | indirizzo pubblico, per il QR | indirizzo assegnato da Vercel |
+| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | primo utente ADMIN creato dal seed | si crea al primo accesso da `/admin` |
 
 ## Script
 
@@ -49,6 +57,7 @@ Alla fine stampa sempre il controllo (61 vini, 8.040 € cena, 9.140 € dopocen
 
 - `prisma/` — schema, migrazioni, `wines.json`, `seed.ts`
 - `lib/db.ts` — client Prisma (adapter `pg`)
+- `lib/env.ts` — segreto delle sessioni, indirizzo del sito, codice di primo accesso
 - `lib/auth.ts` — NextAuth: login, limite ai tentativi
 - `lib/session.ts` — utente corrente e `authorize()` da chiamare in ogni Server Action
 - `proxy.ts` — rimanda al login chi apre `/admin` senza sessione, `noindex` sul retro

@@ -2,7 +2,8 @@
  * Seed del listino.
  *
  * - Crea il locale, le sezioni e i vini da wines.json.
- * - Crea l'utente ADMIN da SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD (se non esiste già).
+ * - Crea l'utente ADMIN da SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD, se impostate e se non esiste già.
+ *   Senza quelle variabili l'amministratore si crea al primo accesso da /admin.
  * - Se il locale ha già dei vini NON tocca nulla: prezzi, giacenze e impostazioni
  *   modificati dal retro non vengono mai sovrascritti.
  *
@@ -64,7 +65,7 @@ async function seedAdmin() {
   const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD;
   if (!email || !password) {
-    console.warn("⚠ SEED_ADMIN_EMAIL o SEED_ADMIN_PASSWORD mancanti: utente ADMIN non creato.");
+    console.log("• SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD non impostate: l'amministratore si crea al primo accesso da /admin.");
     return;
   }
   if (password.length < 10) {
