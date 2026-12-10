@@ -42,3 +42,10 @@ export const textareaClass =
   "block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 outline-none placeholder:text-stone-500 focus:border-stone-900 focus:ring-2 focus:ring-stone-900/10";
 
 export const selectClass = "block h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-base text-stone-900";
+
+/** Pulsante di una scelta a segmenti (role="radio"): uno solo attivo, tutti larghi uguali. */
+export const segmentClass = (active: boolean) =>
+  cn(
+    "min-h-12 flex-1 rounded-lg border px-2 text-[15px] font-medium",
+    active ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 bg-white text-stone-800",
+  );

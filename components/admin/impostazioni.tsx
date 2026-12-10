@@ -11,7 +11,7 @@ import {
   setUserRole,
 } from "@/app/admin/(retro)/impostazioni/actions";
 import { Button } from "@/components/ui/button";
-import { Card, Field, textareaClass } from "@/components/ui/field";
+import { Card, Field, segmentClass, textareaClass } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
@@ -39,11 +39,6 @@ function useSave() {
   return { pending, save };
 }
 
-const segment = (active: boolean) =>
-  cn(
-    "min-h-12 flex-1 rounded-lg border px-2 text-[15px] font-medium",
-    active ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 bg-white text-stone-800",
-  );
 
 /** Impostazioni (punto 7.7). */
 export function Impostazioni({ data, qr }: { data: SettingsData; qr: { svg: string; url: string; hasSiteUrl: boolean } }) {
@@ -110,7 +105,7 @@ function ListinoSettings({ initial }: { initial: SettingsData["listino"] }) {
                 ["LATE", "Dopocena"],
               ] as const
             ).map(([value, label]) => (
-              <button key={value} type="button" role="radio" aria-checked={mode === value} onClick={() => setMode(value)} className={segment(mode === value)}>
+              <button key={value} type="button" role="radio" aria-checked={mode === value} onClick={() => setMode(value)} className={segmentClass(mode === value)}>
                 {label}
               </button>
             ))}
@@ -325,10 +320,10 @@ function NewUser() {
         </div>
       </Field>
       <div className="flex gap-2" role="radiogroup" aria-label="Ruolo">
-        <button type="button" role="radio" aria-checked={role === "STAFF"} onClick={() => setRole("STAFF")} className={segment(role === "STAFF")}>
+        <button type="button" role="radio" aria-checked={role === "STAFF"} onClick={() => setRole("STAFF")} className={segmentClass(role === "STAFF")}>
           Sala
         </button>
-        <button type="button" role="radio" aria-checked={role === "ADMIN"} onClick={() => setRole("ADMIN")} className={segment(role === "ADMIN")}>
+        <button type="button" role="radio" aria-checked={role === "ADMIN"} onClick={() => setRole("ADMIN")} className={segmentClass(role === "ADMIN")}>
           Admin
         </button>
       </div>
@@ -360,7 +355,7 @@ function EditUser({ user, onDone }: { user: SettingsUser; onDone: () => void }) 
               aria-checked={user.role === r}
               disabled={pending}
               onClick={() => user.role !== r && save(() => setUserRole(user.id, r), `Ruolo cambiato: ${ROLE_LABEL[r]}.`)}
-              className={segment(user.role === r)}
+              className={segmentClass(user.role === r)}
             >
               {ROLE_LABEL[r]}
             </button>

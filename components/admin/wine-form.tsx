@@ -197,12 +197,20 @@ export function WineForm({
           ← Listino
         </Link>
         {wine && (
-          <Link
-            href={`/admin/listino/nuovo?da=${wine.id}`}
-            className="inline-flex h-11 items-center rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-900"
-          >
-            Duplica
-          </Link>
+          <div className="flex gap-2">
+            <Link
+              href={`/admin/promo/nuova?vino=${wine.id}`}
+              className="inline-flex h-11 items-center rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-900"
+            >
+              Crea promo
+            </Link>
+            <Link
+              href={`/admin/listino/nuovo?da=${wine.id}`}
+              className="inline-flex h-11 items-center rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-900"
+            >
+              Duplica
+            </Link>
+          </div>
         )}
       </div>
       <h1 className="mt-2 text-xl leading-tight font-semibold">

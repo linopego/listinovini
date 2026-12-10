@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { displayName, lowStockThreshold, resolveMode, type Mode } from "@/lib/listino";
+import { displayName, lowStockThreshold, resolveMode, visibility, type Mode, type PromoScope, type PromoType } from "@/lib/listino";
+import { formatPromoWhen, PROMO_STATUS_ORDER, promoStatus, toLocalInput, type PromoStatus } from "@/lib/promo";
 import type { ListMode } from "@/generated/prisma/enums";
 import type { SessionUser } from "@/lib/session";
 
@@ -318,5 +319,190 @@ export async function getSettings(venue: RetroVenue, meId: string): Promise<Sett
     stock: { lowStockAt: venue.lowStockAt, hideWhenOut: venue.hideWhenOut },
     footerNote: extra.footerNote ?? "",
     users: users.map((u) => ({ ...u, isMe: u.id === meId })),
+  };
+}
+
+// ───────────────────────── Promo (solo ADMIN) ─────────────────────────
+
+export type PromoListItem = {
+  id: string;
+  title: string;
+  type: PromoType;
+  value: number;
+  scope: PromoScope;
+  isActive: boolean;
+  status: PromoStatus;
+  startsAt: string | null;
+  endsAt: string | null;
+  /** Periodo già scritto per esteso, nel fuso del locale. */
+  when: string;
+  wines: string[];
+};
+
+/** Elenco con stato: in corso, programmate, disattivate, scadute (punto 7.5). */
+export async function getPromoList(venue: RetroVenue, now: Date): Promise<PromoListItem[]> {
+  const promos = await db.promo.findMany({
+    where: { venueId: venue.id },
+    select: {
+      id: true,
+      title: true,
+      type: true,
+      value: true,
+      scope: true,
+      startsAt: true,
+      endsAt: true,
+      isActive: true,
+      updatedAt: true,
+      wines: {
+        select: { producer: true, name: true, vintage: true, sizeMl: true },
+        orderBy: [{ section: { sortOrder: "asc" } }, { sortOrder: "asc" }],
+      },
+    },
+  });
+  const time = (d: Date | null, empty: number) => (d ? d.getTime() : empty);
+  return promos
+    .map((p) => ({ p, status: promoStatus(p, now) }))
+    .sort((a, b) => {
+      const byStatus = PROMO_STATUS_ORDER[a.status] - PROMO_STATUS_ORDER[b.status];
+      if (byStatus !== 0) return byStatus;
+      switch (a.status) {
+        case "RUNNING": // prima quelle che finiscono prima
+          return time(a.p.endsAt, Infinity) - time(b.p.endsAt, Infinity);
+        case "SCHEDULED": // prima quelle che iniziano prima
+          return time(a.p.startsAt, 0) - time(b.p.startsAt, 0);
+        case "EXPIRED": // prima le più recenti
+          return time(b.p.endsAt, 0) - time(a.p.endsAt, 0);
+        default:
+          return b.p.updatedAt.getTime() - a.p.updatedAt.getTime();
+      }
+    })
+    .map(({ p, status }) => ({
+      id: p.id,
+      title: p.title,
+      type: p.type,
+      value: p.value,
+      scope: p.scope,
+      isActive: p.isActive,
+      status,
+      startsAt: p.startsAt?.toISOString() ?? null,
+      endsAt: p.endsAt?.toISOString() ?? null,
+      when: formatPromoWhen(p, venue.timezone, now),
+      wines: p.wines.map((w) => `${w.producer} ${displayName(w)}`),
+    }));
+}
+
+/** Vino scelto per una promo: prezzi per l'anteprima e se oggi compare in carta. */
+export type PromoWineOption = {
+  id: string;
+  sectionId: string;
+  producer: string;
+  label: string;
+  priceCents: number;
+  latePriceCents: number | null;
+  /** false se archiviato o nascosto perché esaurito: la promo non si vedrebbe. */
+  inCarta: boolean;
+  /** Altre promo attive e non scadute sullo stesso vino (vince il prezzo più basso). */
+  otherPromos: { id: string; title: string }[];
+};
+
+export type PromoFormOptions = {
+  sections: { id: string; name: string }[];
+  wines: PromoWineOption[];
+  rules: PriceRulesView;
+  timezone: string;
+};
+
+export async function getPromoFormOptions(venue: RetroVenue, now: Date, promoId: string | null): Promise<PromoFormOptions> {
+  const [sections, wines] = await Promise.all([
+    db.section.findMany({
+      where: { venueId: venue.id },
+      select: { id: true, title: true, subtitle: true },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    }),
+    db.wine.findMany({
+      where: { venueId: venue.id },
+      select: {
+        id: true,
+        sectionId: true,
+        producer: true,
+        name: true,
+        vintage: true,
+        sizeMl: true,
+        priceCents: true,
+        latePriceCents: true,
+        isActive: true,
+        trackStock: true,
+        stock: true,
+        lowStockAt: true,
+        promos: {
+          where: { isActive: true, OR: [{ endsAt: null }, { endsAt: { gt: now } }], ...(promoId ? { id: { not: promoId } } : {}) },
+          select: { id: true, title: true },
+        },
+      },
+      orderBy: [{ section: { sortOrder: "asc" } }, { sectionId: "asc" }, { sortOrder: "asc" }, { id: "asc" }],
+    }),
+  ]);
+  return {
+    sections: sections.map((s) => ({ id: s.id, name: [s.title, s.subtitle].filter(Boolean).join(" · ") })),
+    wines: wines.map((w) => ({
+      id: w.id,
+      sectionId: w.sectionId,
+      producer: w.producer,
+      label: displayName(w),
+      priceCents: w.priceCents,
+      latePriceCents: w.latePriceCents,
+      inCarta: visibility(w, venue).visible,
+      otherPromos: w.promos,
+    })),
+    rules: {
+      lateThresholdCents: venue.lateThresholdCents,
+      lateMarkupLowCents: venue.lateMarkupLowCents,
+      lateMarkupHighCents: venue.lateMarkupHighCents,
+    },
+    timezone: venue.timezone,
+  };
+}
+
+/** Promo da modificare; le date sono già nel formato di <input type="datetime-local">, ora del locale. */
+export type PromoDetail = {
+  id: string;
+  title: string;
+  type: PromoType;
+  value: number;
+  scope: PromoScope;
+  startsAt: string | null;
+  endsAt: string | null;
+  isActive: boolean;
+  status: PromoStatus;
+  wineIds: string[];
+};
+
+export async function getPromoDetail(venue: RetroVenue, promoId: string, now: Date): Promise<PromoDetail | null> {
+  const p = await db.promo.findFirst({
+    where: { id: promoId, venueId: venue.id },
+    select: {
+      id: true,
+      title: true,
+      type: true,
+      value: true,
+      scope: true,
+      startsAt: true,
+      endsAt: true,
+      isActive: true,
+      wines: { select: { id: true } },
+    },
+  });
+  if (!p) return null;
+  return {
+    id: p.id,
+    title: p.title,
+    type: p.type,
+    value: p.value,
+    scope: p.scope,
+    startsAt: p.startsAt ? toLocalInput(p.startsAt, venue.timezone) : null,
+    endsAt: p.endsAt ? toLocalInput(p.endsAt, venue.timezone) : null,
+    isActive: p.isActive,
+    status: promoStatus(p, now),
+    wineIds: p.wines.map((w) => w.id),
   };
 }

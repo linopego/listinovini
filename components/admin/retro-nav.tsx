@@ -16,6 +16,7 @@ const TABS = [
 /** Pagine solo ADMIN, nel menu "Altro". */
 const ADMIN_PAGES = [
   { href: "/admin/listino", label: "Listino", detail: "Prezzi, vini, sezioni" },
+  { href: "/admin/promo", label: "Promo", detail: "Vino della settimana, sconti, prezzi speciali" },
   { href: "/admin/impostazioni", label: "Impostazioni", detail: "Orari, maggiorazione, QR, utenti" },
 ] as const;
 
@@ -47,7 +48,7 @@ export function RetroNav({ isAdmin, userLabel }: { isAdmin: boolean; userLabel: 
           <button
             type="button"
             onClick={() => setOpen(true)}
-            aria-label="Altro: listino, impostazioni, esci"
+            aria-label="Altro: listino, promo, impostazioni, esci"
             aria-haspopup="dialog"
             className={cn(
               "inline-flex h-11 w-11 items-center justify-center rounded-lg",
