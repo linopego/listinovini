@@ -4,6 +4,14 @@ Listino vini digitale: vetrina pubblica da QR, retro privato per prezzi, promo e
 
 Stack: Next.js 16 (App Router, Cache Components) · TypeScript · Prisma 7 + PostgreSQL (Neon) · NextAuth 4 (credentials, JWT) · Tailwind 4 · Vitest.
 
+## Pubblicazione su Vercel (solo browser)
+
+1. Su Vercel importa il repository GitHub.
+2. Progetto → **Storage** → collega un database **Neon**: crea da solo `DATABASE_URL` e `DATABASE_URL_UNPOOLED`.
+3. Progetto → **Settings → Environment Variables**: aggiungi `AUTH_SECRET`, `SITE_URL`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`.
+4. Lancia (o rilancia) il deploy. A ogni build `vercel.json` esegue `npm run vercel-build`:
+   migrazioni → seed (non tocca nulla se i vini ci sono già) → build.
+
 ## Avvio in locale
 
 ```bash
@@ -21,7 +29,8 @@ Alla fine stampa sempre il controllo (61 vini, 8.040 € cena, 9.140 € dopocen
 
 | Nome | A cosa serve |
 |---|---|
-| `DATABASE_URL` | connessione PostgreSQL |
+| `DATABASE_URL` | connessione PostgreSQL usata dall'app (pooled) |
+| `DATABASE_URL_UNPOOLED` | facoltativa: connessione diretta per migrazioni e seed |
 | `AUTH_SECRET` | firma delle sessioni (`openssl rand -base64 32`) |
 | `SITE_URL` | indirizzo pubblico, per il QR e per il login fuori da Vercel |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | primo utente ADMIN creato dal seed |
