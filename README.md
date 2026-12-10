@@ -67,3 +67,7 @@ Obbligatoria è solo `DATABASE_URL`. Le altre hanno un valore di ripiego (`lib/e
 - `lib/auth.ts` — NextAuth: login, limite ai tentativi
 - `lib/session.ts` — utente corrente e `authorize()` da chiamare in ogni Server Action
 - `proxy.ts` — rimanda al login chi apre `/admin` senza sessione, `noindex` sul retro
+- `lib/stock.ts` — unica funzione per ogni movimento di magazzino (transazione, incremento atomico, mai sotto zero, annullamento, conta), con i test in `lib/stock.test.ts`
+- `lib/retro.ts` — locale dell'utente, listino attivo, elenco giacenze del retro
+- `app/admin/(retro)/` — Magazzino (`/admin`), Conta (`/admin/conta`) e le Server Actions (`actions.ts`)
+- `components/admin/` — schermate del retro; `components/ui/` — pulsanti, campi, pannelli e avvisi nello stile di shadcn/ui, scritti a mano

@@ -1,22 +1,27 @@
-import { db } from "@/lib/db";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { ListSkeleton } from "@/components/admin/list-skeleton";
+import { Magazzino } from "@/components/admin/magazzino";
+import { getRetroVenue, getStockList } from "@/lib/retro";
 import { requireUser } from "@/lib/session";
 
-// Provvisoria: dalla fase 4 qui c'è il Magazzino.
-export default async function AdminHome() {
-  const user = await requireUser();
-  const venues = await db.venue.findMany({
-    where: user.venueId ? { id: user.venueId } : undefined,
-    select: { name: true, slug: true, listMode: true, _count: { select: { wines: true, sections: true } } },
-  });
+export const metadata: Metadata = { title: "Magazzino" };
+
+/** Schermata iniziale del retro: il magazzino (punto 7.2). Giacenze lette a ogni richiesta. */
+export default function MagazzinoPage() {
   return (
-    <section className="space-y-3">
-      <h1 className="text-xl font-semibold">Accesso riuscito</h1>
-      {venues.map((v) => (
-        <p key={v.slug} className="text-stone-700">
-          {v.name}: {v._count.sections} sezioni, {v._count.wines} vini · listino {v.listMode}
-        </p>
-      ))}
-      <p className="text-sm text-stone-500">Magazzino, conta e listino arrivano nelle prossime fasi.</p>
-    </section>
+    <>
+      <h1 className="sr-only">Magazzino</h1>
+      <Suspense fallback={<ListSkeleton />}>
+        <MagazzinoData />
+      </Suspense>
+    </>
   );
+}
+
+async function MagazzinoData() {
+  const user = await requireUser();
+  const venue = await getRetroVenue(user);
+  const { sections, wines } = await getStockList(venue);
+  return <Magazzino sections={sections} wines={wines} />;
 }
