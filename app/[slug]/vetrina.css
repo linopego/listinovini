@@ -1,0 +1,813 @@
+/*
+ * Vetrina pubblica: deve sembrare la carta stampata.
+ * Le due palette dipendono dalla modalità del listino (data-mode), non dalle preferenze del telefono.
+ */
+
+.vetrina {
+  --bg: #f5f0e6;
+  --text: #1a1610;
+  --accent: #5c3f18;
+  --price: #4a3010;
+  --muted: #6b4a20;
+  --rule: #a6885d;
+  --hairline: color-mix(in srgb, var(--rule) 38%, transparent);
+  --bar-h: 112px;
+  --serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --serif-italic: var(--font-cormorant-italic), "Cormorant Garamond", Georgia, serif;
+  --sans: var(--font-jost), "Jost", system-ui, sans-serif;
+
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
+}
+
+.vetrina[data-mode="late"] {
+  --bg: #111109;
+  --text: #f0e8d4;
+  --accent: #c9a96e;
+  --price: #dfc088;
+  --muted: #a07d4a;
+  --rule: #8c6e41;
+  --hairline: color-mix(in srgb, var(--rule) 34%, transparent);
+  color-scheme: dark;
+}
+
+/* Lo sfondo oltre i bordi (rimbalzo dello scorrimento, barre del browser) segue il tema. */
+html:has(.vetrina[data-mode="dinner"]) {
+  background: #f5f0e6;
+}
+html:has(.vetrina[data-mode="late"]) {
+  background: #111109;
+}
+
+.vetrina ::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.v-wrap {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+.v-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.vetrina :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ───────────── Testata ───────────── */
+
+.v-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 56px 0 36px;
+  text-align: center;
+}
+
+.v-logo {
+  width: 168px;
+  height: auto;
+  color: var(--text);
+}
+
+.v-hero-rule {
+  width: 28px;
+  height: 1px;
+  margin: 28px 0 18px;
+  background: var(--rule);
+}
+
+.v-hero-title {
+  margin: 0;
+  font-family: var(--sans);
+  font-weight: 300;
+  font-size: 13px;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--accent);
+  /* compensa lo spazio dopo l'ultima lettera, per centrare otticamente */
+  padding-left: 0.42em;
+}
+
+/* ───────────── Barra fissa: ricerca, filtri, schede ───────────── */
+
+.v-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.v-bar-row {
+  display: flex;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.v-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.v-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.v-search input {
+  width: 100%;
+  height: 44px;
+  padding: 0 40px 0 38px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* sotto i 16px iOS ingrandisce la pagina al tocco */
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.v-search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.v-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.v-search input:focus,
+.v-search input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.v-search-clear {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.v-search-clear svg {
+  position: static;
+  transform: none;
+  width: 14px;
+  height: 14px;
+}
+
+.v-filter-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.v-filter-btn[data-active="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.v-filter-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.v-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.v-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.v-tab {
+  position: relative;
+  flex: none;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.v-tab[aria-current="true"] {
+  color: var(--text);
+}
+
+.v-tab::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 0;
+  height: 1px;
+  background: var(--rule);
+  transform: translateX(-50%);
+  transition: width 0.25s ease;
+}
+
+.v-tab[aria-current="true"]::after {
+  width: 28px;
+}
+
+.v-active-filters {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 2px 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.v-link-btn {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--hairline);
+  cursor: pointer;
+}
+
+/* ───────────── Titoli di sezione ───────────── */
+
+.v-group {
+  scroll-margin-top: calc(var(--bar-h) + 8px);
+  padding-top: 40px;
+}
+
+.v-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 14px;
+  row-gap: 6px;
+  margin: 0 0 8px;
+  font-weight: inherit;
+}
+
+.v-title-main {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.v-title-sub {
+  font-family: var(--sans);
+  font-weight: 300;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.v-title-rule {
+  flex: 1 1 60px;
+  align-self: center;
+  min-width: 40px;
+  height: 1px;
+  background: linear-gradient(to right, var(--rule), color-mix(in srgb, var(--rule) 0%, transparent));
+}
+
+.v-sub {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 28px 0 4px;
+  font-family: var(--sans);
+  font-weight: 300;
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  scroll-margin-top: calc(var(--bar-h) + 8px);
+}
+
+.v-sub::before,
+.v-sub::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.v-sep {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 0 0;
+  color: var(--rule);
+}
+
+.v-sep::before,
+.v-sep::after {
+  content: "";
+  width: 14px;
+  height: 1px;
+  background: currentColor;
+}
+
+.v-sep svg {
+  width: 9px;
+  height: 9px;
+}
+
+/* ───────────── Riga del vino ───────────── */
+
+.v-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v-item + .v-item {
+  border-top: 1px solid var(--hairline);
+}
+
+.v-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 18px;
+  width: 100%;
+  padding: 18px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.v-row {
+  cursor: pointer;
+}
+
+.v-main {
+  min-width: 0;
+}
+
+.v-producer {
+  margin: 0;
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.5;
+  --ls: 0.18em;
+  letter-spacing: var(--ls);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.v-name {
+  margin: 3px 0 0;
+  font-family: var(--sans);
+  font-weight: 300;
+  font-size: 15px;
+  line-height: 1.4;
+  --ls: 0.03em;
+  letter-spacing: var(--ls);
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+/* Y con dieresi centrata (vedi Glyphs in wine-row.tsx) */
+.v-y {
+  position: relative;
+  display: inline-block;
+  /* la spaziatura va fuori dalla lettera, altrimenti la dieresi non è centrata */
+  letter-spacing: 0;
+  margin-right: var(--ls, 0);
+}
+.v-y::after {
+  content: "\00A8";
+  position: absolute;
+  left: 50%;
+  top: -0.28em;
+  transform: translateX(-50%);
+  line-height: 1;
+}
+
+.v-name i {
+  font-style: italic;
+}
+
+.v-vintage {
+  margin-left: 0.45em;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.08em;
+  letter-spacing: 0.02em;
+  font-variant-numeric: oldstyle-nums;
+  text-transform: none;
+}
+
+.v-format {
+  margin-left: 0.7em;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 0.92em;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+.v-grapes {
+  margin: 4px 0 0;
+  font-family: var(--sans);
+  font-weight: 300;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.v-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.v-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.v-badge[data-kind="promo"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+.v-badge[data-kind="low"] {
+  color: var(--muted);
+}
+
+.v-price {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 8px;
+  /* allineato alla prima riga (produttore) */
+  margin-top: -3px;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 21px;
+  line-height: 1.2;
+  font-variant-numeric: oldstyle-nums;
+  color: var(--price);
+  white-space: nowrap;
+}
+
+.v-price-old {
+  font-size: 16px;
+  color: var(--muted);
+  text-decoration-thickness: 1px;
+}
+
+.v-item[data-soldout="true"] .v-main > :not(.v-badges),
+.v-item[data-soldout="true"] .v-price {
+  opacity: 0.5;
+}
+
+.v-desc {
+  margin: -6px 0 18px;
+  padding-right: 24px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.v-more {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+
+button.v-row[aria-expanded="true"] .v-more {
+  transform: rotate(45deg);
+}
+
+.v-empty {
+  padding: 64px 0 24px;
+  text-align: center;
+}
+
+.v-empty p {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* ───────────── Piede ───────────── */
+
+.v-footer {
+  padding: 56px 0 calc(48px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.v-footer-name {
+  margin: 24px 0 10px;
+  font-family: var(--serif-italic);
+  font-style: italic;
+  font-weight: 300;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.v-footer-line {
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.v-footer-line a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.v-footer-note {
+  margin: 18px auto 0;
+  max-width: 44ch;
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* ───────────── Pannello filtri (dal basso) ───────────── */
+
+.v-sheet {
+  width: 100%;
+  max-width: 640px;
+  max-height: min(86dvh, 720px);
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  border-radius: 18px 18px 0 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-weight: 300;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.v-sheet::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.v-sheet[open] {
+  animation: v-sheet-in 0.24s ease-out;
+}
+
+@keyframes v-sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+.v-sheet-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 10px 24px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.v-sheet-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 20px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.v-icon-btn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.v-icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.v-sheet-body {
+  padding: 8px 24px 0;
+}
+
+.v-fieldset {
+  margin: 0;
+  padding: 18px 0 6px;
+  border: 0;
+}
+
+.v-fieldset + .v-fieldset {
+  border-top: 1px solid var(--hairline);
+}
+
+.v-legend {
+  padding: 0;
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.v-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.v-chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.v-chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.v-sheet-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  padding: 14px 24px calc(14px + env(safe-area-inset-bottom));
+  margin-top: 18px;
+  background: var(--bg);
+  border-top: 1px solid var(--hairline);
+}
+
+.v-btn {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.v-btn[data-primary="true"] {
+  flex: 1.6;
+  background: var(--accent);
+  color: var(--bg);
+}
+
+@media (min-width: 720px) {
+  .v-hero {
+    padding-top: 80px;
+  }
+  .v-logo {
+    width: 200px;
+  }
+  .v-sheet {
+    margin-bottom: auto;
+    border: 1px solid var(--hairline);
+    border-radius: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-sheet[open] {
+    animation: none;
+  }
+}

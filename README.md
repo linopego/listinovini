@@ -59,6 +59,10 @@ Obbligatoria è solo `DATABASE_URL`. Le altre hanno un valore di ripiego (`lib/e
 - `public/logo-gelsi.svg` — logo vettoriale, colore ereditato dal testo (`currentColor`)
 - `lib/db.ts` — client Prisma (adapter `pg`)
 - `lib/listino.ts` — regole del listino (modalità, prezzi, promo, visibilità, prossimo cambiamento) come funzioni pure, con i test in `lib/listino.test.ts`
+- `lib/venue-data.ts` — lettura dei dati del locale in cache condivisa (`use cache: remote`, tag `venue:<slug>`)
+- `lib/search.ts` — ricerca della vetrina senza accenti né maiuscole
+- `app/[slug]/` — vetrina pubblica (`/gelsi`): pagina, font, stili dei due temi
+- `components/vetrina/` — riga del vino, filtri, aggiornamento automatico
 - `lib/env.ts` — segreto delle sessioni, indirizzo del sito, codice di primo accesso
 - `lib/auth.ts` — NextAuth: login, limite ai tentativi
 - `lib/session.ts` — utente corrente e `authorize()` da chiamare in ogni Server Action
