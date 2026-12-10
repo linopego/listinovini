@@ -13,6 +13,18 @@ Stack: Next.js 16 (App Router, Cache Components) · TypeScript · Prisma 7 + Pos
 A ogni build `vercel.json` esegue `npm run vercel-build`:
 controllo dell'ambiente → test → migrazioni → seed (non tocca nulla se i vini ci sono già) → build.
 
+Le funzioni girano a Francoforte (`"regions": ["fra1"]` in `vercel.json`), accanto al database
+Neon (`eu-central-1`): ogni lettura dal database resta in Europa.
+
+### Dominio `vini.lacasadeigelsi.it`
+
+1. Vercel → progetto → **Settings → Domains** → aggiungi `vini.lacasadeigelsi.it`.
+2. Vercel mostra un record DNS (di solito `CNAME`, nome `vini`): copialo così com'è nel pannello DNS
+   di `lacasadeigelsi.it` (dal fornitore del dominio). Il sito del locale non cambia.
+3. Quando Vercel segna il dominio come valido (il certificato HTTPS arriva da solo),
+   in **Settings → Environment Variables** aggiungi `SITE_URL` = `https://vini.lacasadeigelsi.it`
+   e rilancia il deploy: da lì il QR punta al nuovo indirizzo. Stampa il QR solo dopo questo passo.
+
 **Primo accesso.** Finché il database non ha utenti, le ultime righe del log della build
 mostrano un riquadro «PRIMO ACCESSO» con l'indirizzo del retro e un codice. Aprendo `/admin`
 si crea l'amministratore (nome, email, password, codice). Appena esiste un utente il codice
@@ -73,10 +85,13 @@ Obbligatoria è solo `DATABASE_URL`. Le altre hanno un valore di ripiego (`lib/e
 - `app/admin/(retro)/listino/` — Listino (solo admin): prezzi in riga, scheda del vino, duplica, archivia, sezioni, prezzi in blocco
 - `app/admin/(retro)/promo/` — Promo (solo admin): elenco con stato, scheda con anteprima dei prezzi, «Vino della settimana»
 - `app/admin/(retro)/movimenti/` — Movimenti e riordino (solo admin): registro filtrabile, venduto per etichetta, da riordinare con «Copia elenco»
-- `app/admin/(retro)/impostazioni/` — Impostazioni (solo admin): orari e maggiorazione, magazzino, nota, QR (`qr/route.ts`, SVG e PNG), utenti
+- `app/admin/(retro)/impostazioni/` — Impostazioni (solo admin): nome, indirizzo e sito del locale, orari e maggiorazione, magazzino, nota, QR (`qr/route.ts`, SVG e PNG), utenti
 - `lib/prezzi.ts` — importi scritti a mano, modifica in blocco arrotondata ai 5 €, margine (test in `lib/prezzi.test.ts`)
 - `lib/movimenti.ts` — periodi e giornata di servizio (dalla fine del dopocena), testo «Da riordinare» (test in `lib/movimenti.test.ts`); le letture in `lib/movimenti-data.ts`
 - `lib/ora-locale.ts` — date e ore nel fuso del locale, ora legale compresa
 - `lib/promo.ts` — stato delle promo, date nel fuso del locale (ora legale compresa), anteprima del prezzo (test in `lib/promo.test.ts`)
 - `lib/qr.ts` — indirizzo pubblico della carta (`SITE_URL` + `/gelsi`) e generazione del QR
 - `components/admin/` — schermate del retro; `components/ui/` — pulsanti, campi, pannelli e avvisi nello stile di shadcn/ui, scritti a mano
+- `app/icon.svg`, `app/apple-icon.png`, `app/favicon.ico` — icona («gelsi» dal logo) per la scheda del browser e la schermata Home
+- `app/not-found.tsx`, `app/global-error.tsx`, `app/[slug]/error.tsx`, `app/admin/(retro)/error.tsx` e `not-found.tsx` — pagine di errore in italiano, con «Riprova»
+- `next.config.ts` — intestazioni di sicurezza; il retro non si può incorniciare in altri siti

@@ -194,7 +194,7 @@ export function Vetrina({
       </header>
 
       <div ref={anchorRef} />
-      <div ref={barRef} className="v-bar">
+      <div ref={barRef} className="v-bar" hidden={allWines.length === 0}>
         <div className="v-wrap">
           <div className="v-bar-row" role="search">
             <label className="v-search">
@@ -309,7 +309,13 @@ export function Vetrina({
           </div>
         ))}
 
-        {filtering && resultCount === 0 && (
+        {allWines.length === 0 && (
+          <div className="v-empty" role="status">
+            <p>La carta è in aggiornamento: chiedi pure al personale.</p>
+          </div>
+        )}
+
+        {filtering && resultCount === 0 && allWines.length > 0 && (
           <div className="v-empty" role="status">
             <p>Nessun vino corrisponde alla ricerca</p>
             <button type="button" className="v-link-btn" onClick={resetAll}>

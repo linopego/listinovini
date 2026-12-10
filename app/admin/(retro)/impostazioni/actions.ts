@@ -41,6 +41,38 @@ export async function saveListinoSettings(input: z.input<typeof listinoSchema>):
   });
 }
 
+// ───────────────────────── Locale ─────────────────────────
+
+/** "https://www.esempio.it/" → "www.esempio.it": in carta il sito si mostra senza protocollo. */
+function cleanWebsite(value: string): string {
+  return value.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+}
+
+const venueSchema = z.object({
+  name: z.string().trim().min(1, "Scrivi il nome del locale.").max(80, "Nome troppo lungo: al massimo 80 caratteri."),
+  address: z.string().trim().max(160, "Indirizzo troppo lungo: al massimo 160 caratteri."),
+  website: z
+    .string()
+    .transform(cleanWebsite)
+    .refine((v) => v === "" || /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(v), "Sito non valido: scrivilo come www.lacasadeigelsi.it.")
+    .refine((v) => v.length <= 120, "Sito troppo lungo."),
+});
+
+/** Nome, indirizzo e sito: compaiono in fondo alla carta e nel titolo della pagina. */
+export async function saveVenueInfo(input: z.input<typeof venueSchema>): Promise<ActionResult<{ website: string }>> {
+  return run("impostazioni", async () => {
+    const { venue } = await admin();
+    const data = venueSchema.parse(input);
+    await db.venue.update({
+      where: { id: venue.id },
+      data: { name: data.name, address: data.address || null, website: data.website || null },
+    });
+    invalidate(venue);
+    refresh(); // il nome compare anche in fondo alle pagine del retro
+    return { website: data.website };
+  });
+}
+
 // ───────────────────────── Magazzino e nota ─────────────────────────
 
 const stockSchema = z.object({

@@ -6,6 +6,7 @@ import {
   saveFooterNote,
   saveListinoSettings,
   saveStockSettings,
+  saveVenueInfo,
   setUserActive,
   setUserPassword,
   setUserRole,
@@ -45,6 +46,7 @@ export function Impostazioni({ data, qr }: { data: SettingsData; qr: { svg: stri
   return (
     <div className="pb-6">
       <h1 className="mt-4 text-xl font-semibold">Impostazioni</h1>
+      <VenueInfo initial={data.venue} />
       <ListinoSettings initial={data.listino} />
       <StockSettings initial={data.stock} />
       <FooterNote initial={data.footerNote} />
@@ -180,6 +182,51 @@ function StockSettings({ initial }: { initial: SettingsData["stock"] }) {
         />
         <Button type="submit" disabled={pending} className="w-full">
           Salva magazzino
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+function VenueInfo({ initial }: { initial: SettingsData["venue"] }) {
+  const [pending, startTransition] = useTransition();
+  const [name, setName] = useState(initial.name);
+  const [address, setAddress] = useState(initial.address);
+  const [website, setWebsite] = useState(initial.website);
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    startTransition(async () => {
+      const r = await saveVenueInfo({ name, address, website });
+      if (!r.ok) {
+        showToast({ message: r.error, tone: "error" });
+        return;
+      }
+      setWebsite(r.website);
+      showToast({ message: "Dati del locale salvati: già in carta.", tone: "success" });
+    });
+  }
+  return (
+    <Card title="Locale" description="Nome, indirizzo e sito compaiono in fondo alla carta; il nome anche nel titolo della pagina.">
+      <form onSubmit={submit} className="space-y-4">
+        <Field label="Nome">
+          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
+        </Field>
+        <Field label="Indirizzo" hint="Vuoto = non compare.">
+          <Input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={160} placeholder="es. Via Roma 1 · 36027 Rosà (VI)" />
+        </Field>
+        <Field label="Sito" hint="Senza https://, es. www.lacasadeigelsi.it. Vuoto = non compare.">
+          <Input
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+            maxLength={140}
+            inputMode="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+            placeholder="www.lacasadeigelsi.it"
+          />
+        </Field>
+        <Button type="submit" disabled={pending} className="w-full">
+          Salva dati del locale
         </Button>
       </form>
     </Card>

@@ -286,6 +286,7 @@ export type SettingsUser = {
 };
 
 export type SettingsData = {
+  venue: { name: string; address: string; website: string };
   listino: {
     listMode: ListMode;
     lateStartsAt: string;
@@ -301,7 +302,7 @@ export type SettingsData = {
 
 export async function getSettings(venue: RetroVenue, meId: string): Promise<SettingsData> {
   const [extra, users] = await Promise.all([
-    db.venue.findUniqueOrThrow({ where: { id: venue.id }, select: { footerNote: true } }),
+    db.venue.findUniqueOrThrow({ where: { id: venue.id }, select: { footerNote: true, address: true, website: true } }),
     db.user.findMany({
       where: { OR: [{ venueId: venue.id }, { venueId: null }] },
       select: { id: true, name: true, email: true, role: true, active: true },
@@ -309,6 +310,7 @@ export async function getSettings(venue: RetroVenue, meId: string): Promise<Sett
     }),
   ]);
   return {
+    venue: { name: venue.name, address: extra.address ?? "", website: extra.website ?? "" },
     listino: {
       listMode: venue.listMode,
       lateStartsAt: venue.lateStartsAt,
