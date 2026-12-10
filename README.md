@@ -56,7 +56,9 @@ Obbligatoria è solo `DATABASE_URL`. Le altre hanno un valore di ripiego (`lib/e
 ## Struttura
 
 - `prisma/` — schema, migrazioni, `wines.json`, `seed.ts`
+- `public/logo-gelsi.svg` — logo vettoriale, colore ereditato dal testo (`currentColor`)
 - `lib/db.ts` — client Prisma (adapter `pg`)
+- `lib/listino.ts` — regole del listino (modalità, prezzi, promo, visibilità, prossimo cambiamento) come funzioni pure, con i test in `lib/listino.test.ts`
 - `lib/env.ts` — segreto delle sessioni, indirizzo del sito, codice di primo accesso
 - `lib/auth.ts` — NextAuth: login, limite ai tentativi
 - `lib/session.ts` — utente corrente e `authorize()` da chiamare in ogni Server Action
