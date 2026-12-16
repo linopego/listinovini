@@ -19,6 +19,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // I cartoncini dei QR leggono font e logo dal disco: vanno inclusi nella funzione su Vercel.
+  outputFileTracingIncludes: {
+    "/admin/impostazioni/qr/cartoncini": ["./assets/fonts/*.ttf", "./public/logo-gelsi.svg"],
+  },
   turbopack: {
     rules: {
       "*.css": {

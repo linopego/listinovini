@@ -352,6 +352,35 @@ function QrCard({ codes, autoUrl, ...source }: QrProps) {
       <p className="text-xs text-stone-600">
         Tocca un indirizzo per provarlo. SVG per la tipografia (si ingrandisce senza perdere qualità), PNG per stampe veloci e messaggi.
       </p>
+      <div className="rounded-lg border border-stone-200 bg-stone-50 p-3">
+        <p className="font-medium text-stone-900">Cartoncini da tavolo</p>
+        <p className="mt-0.5 text-sm text-stone-600">
+          I due QR già impaginati nello stile della carta, con il logo: Cena chiaro, Dopocena scuro e oro. Formato A6, per i portamenù da tavolo.
+        </p>
+        <div className="mt-3 grid gap-2">
+          <a
+            href="/admin/impostazioni/qr/cartoncini?per=tipografia"
+            target="_blank"
+            rel="noopener"
+            className="inline-flex h-11 items-center justify-center rounded-lg bg-stone-900 font-medium text-white"
+          >
+            PDF per la tipografia
+          </a>
+          <a
+            href="/admin/impostazioni/qr/cartoncini?per=casa"
+            target="_blank"
+            rel="noopener"
+            className="inline-flex h-11 items-center justify-center rounded-lg border border-stone-300 bg-white font-medium text-stone-900"
+          >
+            PDF da stampare a casa (A4)
+          </a>
+        </div>
+        <p className="mt-2 text-xs text-stone-600">
+          Tipografia: una pagina A6 per cartoncino, con 3 mm di abbondanza per il taglio; è vettoriale, si può stampare anche in A5.
+          Casa: un A4 con i due cartoncini e i segni di taglio; stampa a grandezza reale (100%, non «adatta alla pagina»), meglio su
+          cartoncino.
+        </p>
+      </div>
       <p className="text-xs text-stone-600">
         L&apos;indirizzo senza listino,{" "}
         <a href={autoUrl} target="_blank" rel="noopener" className="font-mono break-all underline underline-offset-2">

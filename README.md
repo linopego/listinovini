@@ -32,6 +32,9 @@ Neon (`eu-central-1`): ogni lettura dal database resta in Europa.
   sia scelta nel retro: si stampano entrambi e al tavolo si porta quello giusto.
 - `/gelsi` (senza listino) segue l'orario o il listino scelto nel retro: per sito e social.
 - Le vendite registrano il prezzo del listino scelto nel retro.
+- **Impostazioni → Cartoncini da tavolo**: i due QR impaginati nello stile della carta (Cena chiaro,
+  Dopocena scuro e oro), in PDF vettoriale con le scritte in tracciati. «Per la tipografia»: una pagina
+  A6 per cartoncino con 3 mm di abbondanza; «da stampare a casa»: A4 con i segni di taglio.
 
 **Primo accesso.** Finché il database non ha utenti, le ultime righe del log della build
 mostrano un riquadro «PRIMO ACCESSO» con l'indirizzo del retro e un codice. Aprendo `/admin`
@@ -98,6 +101,7 @@ Obbligatoria è solo `DATABASE_URL`. Le altre hanno un valore di ripiego (`lib/e
 - `lib/movimenti.ts` — periodi e giornata di servizio (dalla fine del dopocena), testo «Da riordinare» (test in `lib/movimenti.test.ts`); le letture in `lib/movimenti-data.ts`
 - `lib/ora-locale.ts` — date e ore nel fuso del locale, ora legale compresa
 - `lib/promo.ts` — stato delle promo, date nel fuso del locale (ora legale compresa), anteprima del prezzo (test in `lib/promo.test.ts`)
+- `lib/cartoncini.ts` — PDF dei cartoncini da tavolo (pdf-lib, scritte convertite in tracciati con fontkit); font in `assets/fonts/` con le loro licenze OFL
 - `lib/qr.ts` — indirizzi pubblici della carta (`/gelsi`, `/gelsi/cena`, `/gelsi/dopocena`) e generazione dei QR; da dove arriva il dominio in `lib/env.ts` (`siteAddress`, test in `lib/env.test.ts`)
 - `app/[slug]/[listino]/` — `/gelsi/cena` e `/gelsi/dopocena`, listino fisso; pagina condivisa con `/gelsi` in `components/vetrina/vetrina-page.tsx`
 - `components/admin/` — schermate del retro; `components/ui/` — pulsanti, campi, pannelli e avvisi nello stile di shadcn/ui, scritti a mano
