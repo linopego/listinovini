@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import wines from "@/prisma/wines.json";
 import {
+  MODE_PATH,
+  modeFromPath,
   displayName,
   formatEuro,
   formatLabel,
@@ -425,5 +427,30 @@ describe("resolveListino: dati per la vetrina", () => {
   it("indica quando ricaricare la pagina", () => {
     const r = resolveListino({ venue: VENUE, sections, wines: list, promos, now: dinner });
     expect(r.nextChangeAt).toBe(at("2026-12-10T23:30:00+01:00").toISOString());
+  });
+
+  it("QR del dopocena alle 19: dopocena, prezzi maggiorati, nessun cambio automatico", () => {
+    const seven = at("2026-12-10T19:00:00+01:00");
+    const r = resolveListino({ venue: { ...VENUE, listMode: "LATE" }, sections, wines: list, promos, now: seven });
+    expect(r.mode).toBe("LATE");
+    expect(r.sections[1].wines.find((w) => w.id === "w-barolo")?.priceCents).toBe(euro(80));
+    expect(r.nextChangeAt).toBeNull();
+  });
+
+  it("QR della cena all'una di notte: resta cena", () => {
+    const r = resolveListino({ venue: { ...VENUE, listMode: "DINNER" }, sections, wines: list, promos, now: late });
+    expect(r.mode).toBe("DINNER");
+    expect(r.sections[1].wines.find((w) => w.id === "w-barolo")?.priceCents).toBe(euro(60));
+  });
+});
+
+describe("Indirizzi fissi dei due listini", () => {
+  it("cena e dopocena, con qualche variante di scrittura", () => {
+    expect(MODE_PATH).toEqual({ DINNER: "cena", LATE: "dopocena" });
+    expect(modeFromPath("cena")).toBe("DINNER");
+    expect(modeFromPath("dopocena")).toBe("LATE");
+    expect(modeFromPath("Dopo-Cena")).toBe("LATE");
+    expect(modeFromPath("pranzo")).toBeNull();
+    expect(modeFromPath("")).toBeNull();
   });
 });

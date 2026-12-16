@@ -1,16 +1,17 @@
 import "server-only";
 import QRCode from "qrcode";
 import { siteUrl } from "@/lib/env";
+import { MODE_PATH, type Mode } from "@/lib/listino";
 
-/** Indirizzo pubblico della carta, quello che va nel QR: SITE_URL + "/" + slug. */
-export function publicUrl(slug: string): string {
-  return `${siteUrl()}/${slug}`;
+/**
+ * Indirizzo pubblico della carta, quello che va nel QR:
+ * - senza `mode`: /gelsi, che segue l'orario;
+ * - con `mode`: /gelsi/cena o /gelsi/dopocena, sempre quel listino.
+ */
+export function publicUrl(slug: string, mode?: Mode): string {
+  return `${siteUrl()}/${slug}${mode ? `/${MODE_PATH[mode]}` : ""}`;
 }
 
-/** true se SITE_URL è impostata (altrimenti il QR punta all'indirizzo provvisorio di Vercel). */
-export function hasSiteUrl(): boolean {
-  return !!process.env.SITE_URL?.trim();
-}
 
 const OPTIONS = {
   errorCorrectionLevel: "M" as const,

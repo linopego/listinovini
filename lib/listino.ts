@@ -61,6 +61,20 @@ export type PromoRule = {
 
 export const MODE_LABEL: Record<Mode, string> = { DINNER: "Cena", LATE: "Dopocena" };
 
+/**
+ * Indirizzi fissi dei due listini, uno per QR: /gelsi/cena e /gelsi/dopocena aprono sempre
+ * il loro, a qualunque ora e qualunque cosa sia scelta nel retro. /gelsi segue l'orario.
+ */
+export const MODE_PATH: Record<Mode, string> = { DINNER: "cena", LATE: "dopocena" };
+
+/** "cena" → DINNER, "dopocena" → LATE (anche "Dopocena", "dopo-cena"); altrimenti null. */
+export function modeFromPath(segment: string): Mode | null {
+  const s = segment.toLowerCase().replace(/[-_]/g, "");
+  if (s === "cena") return "DINNER";
+  if (s === "dopocena") return "LATE";
+  return null;
+}
+
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 /** "23:30" → 1410 minuti dalla mezzanotte. */

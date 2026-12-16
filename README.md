@@ -16,14 +16,22 @@ controllo dell'ambiente → test → migrazioni → seed (non tocca nulla se i v
 Le funzioni girano a Francoforte (`"regions": ["fra1"]` in `vercel.json`), accanto al database
 Neon (`eu-central-1`): ogni lettura dal database resta in Europa.
 
-### Dominio `vini.lacasadeigelsi.it`
+### Dominio della carta
 
-1. Vercel → progetto → **Settings → Domains** → aggiungi `vini.lacasadeigelsi.it`.
-2. Vercel mostra un record DNS (di solito `CNAME`, nome `vini`): copialo così com'è nel pannello DNS
-   di `lacasadeigelsi.it` (dal fornitore del dominio). Il sito del locale non cambia.
-3. Quando Vercel segna il dominio come valido (il certificato HTTPS arriva da solo),
-   in **Settings → Environment Variables** aggiungi `SITE_URL` = `https://vini.lacasadeigelsi.it`
-   e rilancia il deploy: da lì il QR punta al nuovo indirizzo. Stampa il QR solo dopo questo passo.
+1. Vercel → progetto → **Settings → Domains**: aggiungi il dominio (o compralo lì).
+   Se il dominio è gestito altrove, copia nel suo pannello DNS il record che Vercel mostra.
+2. **Deployments** → ultima pubblicazione → **Redeploy**: da lì i QR usano da soli il dominio
+   del progetto (Vercel lo passa all'app in `VERCEL_PROJECT_PRODUCTION_URL`). `SITE_URL` non serve:
+   impostala solo per scegliere un dominio diverso da quello che sceglie Vercel (il più corto).
+3. Retro → **Impostazioni → QR della carta**: tocca gli indirizzi per provarli, poi stampa.
+   Se `SITE_URL` punta a un dominio che non è del progetto, la scheda lo segnala.
+
+### I QR: cena e dopocena
+
+- `/gelsi/cena` e `/gelsi/dopocena` aprono sempre il loro listino, a qualunque ora e qualunque cosa
+  sia scelta nel retro: si stampano entrambi e al tavolo si porta quello giusto.
+- `/gelsi` (senza listino) segue l'orario o il listino scelto nel retro: per sito e social.
+- Le vendite registrano il prezzo del listino scelto nel retro.
 
 **Primo accesso.** Finché il database non ha utenti, le ultime righe del log della build
 mostrano un riquadro «PRIMO ACCESSO» con l'indirizzo del retro e un codice. Aprendo `/admin`
@@ -52,7 +60,7 @@ Obbligatoria è solo `DATABASE_URL`. Le altre hanno un valore di ripiego (`lib/e
 | `DATABASE_URL` | connessione PostgreSQL usata dall'app (pooled) | la build si ferma |
 | `DATABASE_URL_UNPOOLED` | connessione diretta per migrazioni e seed | si usa `DATABASE_URL` |
 | `AUTH_SECRET` | firma delle sessioni | derivata da `DATABASE_URL` |
-| `SITE_URL` | indirizzo pubblico, per il QR | indirizzo assegnato da Vercel |
+| `SITE_URL` | indirizzo pubblico per i QR: di solito non serve | dominio del progetto su Vercel, preso in automatico |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | primo utente ADMIN creato dal seed | si crea al primo accesso da `/admin` |
 
 ## Script
@@ -90,7 +98,8 @@ Obbligatoria è solo `DATABASE_URL`. Le altre hanno un valore di ripiego (`lib/e
 - `lib/movimenti.ts` — periodi e giornata di servizio (dalla fine del dopocena), testo «Da riordinare» (test in `lib/movimenti.test.ts`); le letture in `lib/movimenti-data.ts`
 - `lib/ora-locale.ts` — date e ore nel fuso del locale, ora legale compresa
 - `lib/promo.ts` — stato delle promo, date nel fuso del locale (ora legale compresa), anteprima del prezzo (test in `lib/promo.test.ts`)
-- `lib/qr.ts` — indirizzo pubblico della carta (`SITE_URL` + `/gelsi`) e generazione del QR
+- `lib/qr.ts` — indirizzi pubblici della carta (`/gelsi`, `/gelsi/cena`, `/gelsi/dopocena`) e generazione dei QR; da dove arriva il dominio in `lib/env.ts` (`siteAddress`, test in `lib/env.test.ts`)
+- `app/[slug]/[listino]/` — `/gelsi/cena` e `/gelsi/dopocena`, listino fisso; pagina condivisa con `/gelsi` in `components/vetrina/vetrina-page.tsx`
 - `components/admin/` — schermate del retro; `components/ui/` — pulsanti, campi, pannelli e avvisi nello stile di shadcn/ui, scritti a mano
 - `app/icon.svg`, `app/apple-icon.png`, `app/favicon.ico` — icona («gelsi» dal logo) per la scheda del browser e la schermata Home
 - `app/not-found.tsx`, `app/global-error.tsx`, `app/[slug]/error.tsx`, `app/admin/(retro)/error.tsx` e `not-found.tsx` — pagine di errore in italiano, con «Riprova»

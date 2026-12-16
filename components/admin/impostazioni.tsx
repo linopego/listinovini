@@ -18,8 +18,9 @@ import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { showToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
-import { formatEuro, isValidHHmm, lateRulePrice } from "@/lib/listino";
+import { formatEuro, isValidHHmm, lateRulePrice, MODE_LABEL, type Mode } from "@/lib/listino";
 import { euroInput, parseEuro } from "@/lib/prezzi";
+import type { SiteSource } from "@/lib/env";
 import type { SettingsData, SettingsUser } from "@/lib/retro";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -42,7 +43,7 @@ function useSave() {
 
 
 /** Impostazioni (punto 7.7). */
-export function Impostazioni({ data, qr }: { data: SettingsData; qr: { svg: string; url: string; hasSiteUrl: boolean } }) {
+export function Impostazioni({ data, qr }: { data: SettingsData; qr: QrProps }) {
   return (
     <div className="pb-6">
       <h1 className="mt-4 text-xl font-semibold">Impostazioni</h1>
@@ -95,7 +96,10 @@ function ListinoSettings({ initial }: { initial: SettingsData["listino"] }) {
   }
 
   return (
-    <Card title="Listino" description="Quale listino mostra la carta e come si calcola il prezzo dopocena.">
+    <Card
+      title="Listino"
+      description="Quale listino mostra la carta senza QR (sito, social) e con quale prezzo si registrano le vendite; come si calcola il prezzo dopocena. I QR Cena e Dopocena aprono sempre il loro listino."
+    >
       <form onSubmit={submit} className="space-y-4">
         <div>
           <span className="text-sm font-medium text-stone-800">Modalità</span>
@@ -256,27 +260,105 @@ function FooterNote({ initial }: { initial: string }) {
   );
 }
 
-function QrCard({ svg, url, hasSiteUrl }: { svg: string; url: string; hasSiteUrl: boolean }) {
+type QrCode = { mode: Mode; path: string; url: string; svg: string };
+type QrSource = { source: SiteSource; projectDomain: string | null; mismatch: boolean };
+type QrProps = QrSource & { codes: QrCode[]; autoUrl: string };
+
+const noteClass = "rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700";
+const warnClass = "rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950 ring-1 ring-amber-200";
+
+/** Spiega da dove arriva l'indirizzo del QR e avvisa se probabilmente non si apre. */
+function QrSourceNote({ source, projectDomain, mismatch }: QrSource) {
+  if (source === "dominio") return <p className={noteClass}>Dominio del progetto su Vercel, preso in automatico.</p>;
+  if (source === "provvisorio") {
+    return (
+      <p className={warnClass}>
+        Il progetto non ha ancora un dominio: il QR usa l&apos;indirizzo provvisorio di Vercel. Prima di stamparlo collega il
+        dominio (Vercel → Settings → Domains) e rilancia il deploy.
+      </p>
+    );
+  }
+  if (source === "locale") return <p className={noteClass}>Indirizzo di prova sul computer.</p>;
+  // Indirizzo scritto a mano nella variabile SITE_URL: va bene solo se è un dominio del progetto.
+  if (!mismatch) return <p className={noteClass}>Indirizzo fissato dalla variabile SITE_URL su Vercel.</p>;
   return (
-    <Card title="QR della carta" description="Porta a questo indirizzo:">
-      <p className="-mt-2 font-mono text-sm break-all text-stone-900">{url}</p>
-      {!hasSiteUrl && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950 ring-1 ring-amber-200">
-          SITE_URL non è impostata: il QR usa l&apos;indirizzo di Vercel. Prima di stamparlo imposta SITE_URL con il dominio definitivo.
-        </p>
-      )}
-      <div className="mx-auto w-56 max-w-full rounded-lg border border-stone-200 bg-white p-2 [&_svg]:h-auto [&_svg]:w-full" role="img" aria-label={`QR code per ${url}`}>
-        <div dangerouslySetInnerHTML={{ __html: svg }} />
+    <div className={warnClass}>
+      <p>
+        Questo indirizzo viene dalla variabile <b>SITE_URL</b> su Vercel,{" "}
+        {projectDomain ? (
+          <>
+            ma il dominio del progetto è <b className="break-all">{projectDomain}</b>.
+          </>
+        ) : (
+          <>ma il progetto non ha questo dominio collegato.</>
+        )}{" "}
+        Se gli indirizzi dei QR non si aprono:
+      </p>
+      <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+        <li>Vercel → Settings → Environment Variables → elimina SITE_URL;</li>
+        <li>Deployments → ultima pubblicazione → Redeploy.</li>
+      </ol>
+      <p className="mt-1">Da lì il QR usa da solo il dominio del progetto.</p>
+    </div>
+  );
+}
+
+function QrCard({ codes, autoUrl, ...source }: QrProps) {
+  return (
+    <Card
+      title="QR della carta"
+      description="Uno per listino: ognuno apre sempre il suo, a qualunque ora e qualunque cosa sia scelta in alto. Porta al tavolo quello giusto."
+    >
+      <QrSourceNote {...source} />
+      <div className="grid grid-cols-2 gap-3">
+        {codes.map((c) => (
+          <div key={c.mode} className="flex min-w-0 flex-col gap-2">
+            <p className="flex items-center gap-1.5 font-medium text-stone-900">
+              <span
+                aria-hidden
+                className={cn("size-3 rounded-full ring-1 ring-stone-300", c.mode === "LATE" ? "bg-stone-900" : "bg-[#f5f0e6]")}
+              />
+              {MODE_LABEL[c.mode]}
+            </p>
+            <div
+              className="rounded-lg border border-stone-200 bg-white p-1.5 [&_svg]:h-auto [&_svg]:w-full"
+              role="img"
+              aria-label={`QR code ${MODE_LABEL[c.mode]} per ${c.url}`}
+            >
+              <div dangerouslySetInnerHTML={{ __html: c.svg }} />
+            </div>
+            <a href={c.url} target="_blank" rel="noopener" className="font-mono text-xs break-all text-stone-700 underline underline-offset-2">
+              {c.url.replace(/^https?:\/\//, "")}
+            </a>
+            <div className="grid grid-cols-2 gap-1.5">
+              <a
+                href={`/admin/impostazioni/qr?listino=${c.path}&formato=svg`}
+                download
+                className="inline-flex h-10 items-center justify-center rounded-lg bg-stone-900 text-sm font-medium text-white"
+              >
+                SVG
+              </a>
+              <a
+                href={`/admin/impostazioni/qr?listino=${c.path}&formato=png`}
+                download
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-stone-300 bg-white text-sm font-medium text-stone-900"
+              >
+                PNG
+              </a>
+            </div>
+          </div>
+        ))}
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <a href="/admin/impostazioni/qr?formato=svg" download className="inline-flex h-11 items-center justify-center rounded-lg bg-stone-900 font-medium text-white">
-          Scarica SVG
+      <p className="text-xs text-stone-600">
+        Tocca un indirizzo per provarlo. SVG per la tipografia (si ingrandisce senza perdere qualità), PNG per stampe veloci e messaggi.
+      </p>
+      <p className="text-xs text-stone-600">
+        L&apos;indirizzo senza listino,{" "}
+        <a href={autoUrl} target="_blank" rel="noopener" className="font-mono break-all underline underline-offset-2">
+          {autoUrl.replace(/^https?:\/\//, "")}
         </a>
-        <a href="/admin/impostazioni/qr?formato=png" download className="inline-flex h-11 items-center justify-center rounded-lg border border-stone-300 bg-white font-medium text-stone-900">
-          Scarica PNG
-        </a>
-      </div>
-      <p className="text-xs text-stone-600">SVG per la tipografia (si ingrandisce senza perdere qualità), PNG per stampe veloci e messaggi.</p>
+        , segue invece l&apos;orario o il listino scelto in alto: va bene per il sito e i social.
+      </p>
     </Card>
   );
 }

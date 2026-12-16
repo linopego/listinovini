@@ -25,13 +25,60 @@ export function authSecret(): string {
   return createHmac("sha256", databaseUrl).update("listinovini:auth-secret:v1").digest("base64url");
 }
 
-/** Indirizzo pubblico del sito, senza barra finale: SITE_URL, altrimenti quello di Vercel. */
+/** Da dove arriva l'indirizzo pubblico (lo mostra la scheda del QR nelle Impostazioni). */
+export type SiteSource =
+  | "variabile" // SITE_URL impostata a mano su Vercel
+  | "dominio" // dominio del progetto su Vercel, preso in automatico
+  | "provvisorio" // nessun dominio: indirizzo *.vercel.app
+  | "locale"; // sviluppo sul computer
+
+export type SiteAddress = {
+  /** Indirizzo pubblico, con https:// e senza barra finale. */
+  url: string;
+  source: SiteSource;
+  /** Dominio del progetto su Vercel (il più corto tra quelli di produzione), se ce n'è uno vero. */
+  projectDomain: string | null;
+  /** SITE_URL punta a un dominio che non è quello del progetto: probabilmente il QR non si apre. */
+  mismatch: boolean;
+};
+
+/** "vini.esempio.com/" → "https://vini.esempio.com": il protocollo può mancare, la barra finale no. */
+function withProtocol(value: string): string {
+  const v = value.trim().replace(/\/+$/, "");
+  return /^https?:\/\//i.test(v) ? v : `https://${v}`;
+}
+
+/** Nome del dominio senza protocollo né "www.", per confrontare due indirizzi. */
+export function bareHost(url: string): string {
+  return withProtocol(url).replace(/^https?:\/\//i, "").split("/")[0].toLowerCase().replace(/^www\./, "");
+}
+
+/**
+ * Indirizzo pubblico del sito:
+ * 1. SITE_URL, se impostata (per scegliere un dominio diverso da quello che sceglie Vercel);
+ * 2. altrimenti il dominio di produzione del progetto, che Vercel passa da solo
+ *    (VERCEL_PROJECT_PRODUCTION_URL: il dominio personalizzato più corto, o *.vercel.app se non ce n'è);
+ * 3. in locale, localhost.
+ */
+export function siteAddress(env: Record<string, string | undefined> = process.env): SiteAddress {
+  const production = env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || "";
+  const projectDomain = production && !/\.vercel\.app$/i.test(production) ? production.toLowerCase() : null;
+  const explicit = env.SITE_URL?.trim();
+  if (explicit) {
+    const url = withProtocol(explicit);
+    const host = bareHost(url);
+    const mismatch = projectDomain ? host !== bareHost(projectDomain) : !host.endsWith(".vercel.app") && !!production;
+    return { url, source: "variabile", projectDomain, mismatch };
+  }
+  if (projectDomain) return { url: `https://${projectDomain}`, source: "dominio", projectDomain, mismatch: false };
+  const vercel = production || env.VERCEL_URL?.trim();
+  if (vercel) return { url: `https://${vercel}`, source: "provvisorio", projectDomain, mismatch: false };
+  return { url: "http://localhost:3000", source: "locale", projectDomain, mismatch: false };
+}
+
+/** Indirizzo pubblico del sito, senza barra finale (vedi siteAddress). */
 export function siteUrl(): string {
-  const explicit = process.env.SITE_URL?.trim();
-  if (explicit) return explicit.replace(/\/+$/, "");
-  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-  if (vercel) return `https://${vercel}`;
-  return "http://localhost:3000";
+  return siteAddress().url;
 }
 
 /**
