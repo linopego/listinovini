@@ -64,7 +64,8 @@ export const MODE_LABEL: Record<Mode, string> = { DINNER: "Cena", LATE: "Dopocen
 /**
  * Listini con un indirizzo (e un QR) fisso: /gelsi/cena, /gelsi/dopocena, /gelsi/natale aprono
  * sempre il loro, a qualunque ora e qualunque cosa sia scelta nel retro. /gelsi segue l'orario.
- * `extraCents` si aggiunge al prezzo di ogni vino di quella modalità, promo comprese.
+ * `extraCents` si aggiunge al prezzo di ogni vino di quella modalità, promo comprese (il doppio
+ * alle magnum che costano il doppio della loro bottiglia).
  */
 export type FixedKey = "cena" | "dopocena" | "natale";
 export type FixedList = { key: FixedKey; label: string; mode: Mode; extraCents: number };
@@ -462,14 +463,35 @@ export function resolveListino(input: {
   return { mode, nextChangeAt: next ? next.toISOString() : null, sections, highlights };
 }
 
-/** Lo stesso listino con ogni prezzo aumentato di `extraCents` (anche quello barrato delle promo). */
-export function withExtra(listino: PublicListino, extraCents: number): PublicListino {
+/**
+ * Magnum che in questa modalità costano esattamente il doppio della loro bottiglia (stesso
+ * produttore e sezione). Guarda tutti i vini, anche finiti o archiviati: così il prezzo della
+ * magnum non cambia quando la bottiglia si esaurisce.
+ */
+export function magnumsAtDouble(
+  wines: readonly (WinePrices & { id: string; sectionId: string; producer: string; sizeMl: number })[],
+  rules: PriceRules,
+  mode: Mode,
+): Set<string> {
+  const key = (w: { sectionId: string; producer: string }, cents: number) => `${w.sectionId}|${w.producer}|${cents}`;
+  const bottles = new Set(wines.filter((w) => w.sizeMl === 750).map((w) => key(w, listPrice(w, rules, mode) * 2)));
+  return new Set(wines.filter((w) => w.sizeMl === 1500 && bottles.has(key(w, listPrice(w, rules, mode)))).map((w) => w.id));
+}
+
+/**
+ * Lo stesso listino con ogni prezzo aumentato di `extraCents` (anche quello barrato delle promo).
+ * I vini in `twice` (magnumsAtDouble) aumentano del doppio: restano il doppio della bottiglia.
+ */
+export function withExtra(listino: PublicListino, extraCents: number, twice: ReadonlySet<string> = new Set()): PublicListino {
   if (extraCents === 0) return listino;
-  const raise = (w: PublicWine): PublicWine => ({
-    ...w,
-    priceCents: w.priceCents + extraCents,
-    listPriceCents: w.listPriceCents === null ? null : w.listPriceCents + extraCents,
-  });
+  const raise = (w: PublicWine): PublicWine => {
+    const extra = twice.has(w.id) ? extraCents * 2 : extraCents;
+    return {
+      ...w,
+      priceCents: w.priceCents + extra,
+      listPriceCents: w.listPriceCents === null ? null : w.listPriceCents + extra,
+    };
+  };
   return {
     ...listino,
     sections: listino.sections.map((s) => ({ ...s, wines: s.wines.map(raise) })),

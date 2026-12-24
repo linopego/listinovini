@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Vetrina } from "@/components/vetrina/vetrina";
-import { resolveListino, withExtra, type FixedList } from "@/lib/listino";
+import { magnumsAtDouble, resolveListino, withExtra, type FixedList } from "@/lib/listino";
 import { getVenueSnapshot } from "@/lib/venue-data";
 
 /**
@@ -28,7 +28,8 @@ export async function renderVetrina(slug: string, fixed?: FixedList) {
   // Con un listino fisso la modalità non dipende né dall'ora né dal retro: niente cambio
   // automatico, la pagina si aggiorna solo per prezzi e promo.
   const venue = fixed ? { ...snapshot.venue, listMode: fixed.mode } : snapshot.venue;
-  const listino = withExtra(resolveListino({ ...snapshot, venue, now }), fixed?.extraCents ?? 0);
+  const base = resolveListino({ ...snapshot, venue, now });
+  const listino = fixed?.extraCents ? withExtra(base, fixed.extraCents, magnumsAtDouble(snapshot.wines, venue, fixed.mode)) : base;
   const { name, address, website, footerNote } = snapshot.venue;
 
   return (

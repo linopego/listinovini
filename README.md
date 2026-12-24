@@ -30,7 +30,8 @@ Neon (`eu-central-1`): ogni lettura dal database resta in Europa.
 
 - `/gelsi/cena` e `/gelsi/dopocena` aprono sempre il loro listino, a qualunque ora e qualunque cosa
   sia scelta nel retro: si stampano entrambi e al tavolo si porta quello giusto.
-- `/gelsi/natale` è l'«Aperitivo di Natale»: la carta del dopocena con 10 € in più su ogni vino (`FIXED_LISTS`
+- `/gelsi/natale` è l'«Aperitivo di Natale»: la carta del dopocena con 10 € in più su ogni vino, 20 € sulle magnum
+  che costano il doppio della loro bottiglia (`FIXED_LISTS`
   in `lib/listino.ts`), in verde e oro, con QR e cartoncini propri in Impostazioni.
 - `/gelsi` (senza listino) segue l'orario o il listino scelto nel retro: per sito e social.
 - Le vendite registrano il prezzo del listino scelto nel retro.

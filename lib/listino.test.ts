@@ -3,6 +3,7 @@ import wines from "@/prisma/wines.json";
 import {
   FIXED_LISTS,
   fixedFromPath,
+  magnumsAtDouble,
   withExtra,
   displayName,
   formatEuro,
@@ -478,5 +479,18 @@ describe("Listini con indirizzo fisso", () => {
     expect(r.highlights[0]).toMatchObject({ priceCents: 4000, listPriceCents: 6000 });
     expect(base.sections[0].wines[0].priceCents).toBe(8000);
     expect(withExtra(base, 0)).toBe(base);
+    // Una magnum al doppio della bottiglia aumenta del doppio
+    expect(withExtra(base, 1000, new Set(["a"])).sections[0].wines.map((w) => w.priceCents)).toEqual([10000, 4000]);
+  });
+
+  it("magnumsAtDouble: solo le magnum al doppio esatto della bottiglia dello stesso produttore", () => {
+    const w = (id: string, producer: string, sizeMl: number, priceCents: number, latePriceCents: number | null = null) => ({ id, sectionId: "s", producer, sizeMl, priceCents, latePriceCents });
+    const wines = [
+      w("lugana", "Frati", 750, 3500), w("lugana-mg", "Frati", 1500, 7000, 10000), // dopocena 50 → 100
+      w("solo-mg", "Sui Nui", 1500, 7000), // nessuna bottiglia
+      w("b", "Altro", 750, 6000), w("b-mg", "Altro", 1500, 12000), // dopocena 80 → 140, non è il doppio
+    ];
+    expect([...magnumsAtDouble(wines, PRICES, "LATE")]).toEqual(["lugana-mg"]);
+    expect([...magnumsAtDouble(wines, PRICES, "DINNER")]).toEqual(["lugana-mg", "b-mg"]);
   });
 });
