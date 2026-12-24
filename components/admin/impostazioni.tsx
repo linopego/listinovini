@@ -18,7 +18,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { showToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
-import { formatEuro, isValidHHmm, lateRulePrice, MODE_LABEL, type Mode } from "@/lib/listino";
+import { formatEuro, isValidHHmm, lateRulePrice, type FixedKey } from "@/lib/listino";
 import { euroInput, parseEuro } from "@/lib/prezzi";
 import type { SiteSource } from "@/lib/env";
 import type { SettingsData, SettingsUser } from "@/lib/retro";
@@ -52,6 +52,7 @@ export function Impostazioni({ data, qr }: { data: SettingsData; qr: QrProps }) 
       <StockSettings initial={data.stock} />
       <FooterNote initial={data.footerNote} />
       <QrCard {...qr} />
+      <NataleCard code={qr.codes.find((c) => c.list === "natale")} />
       <Users users={data.users} />
     </div>
   );
@@ -260,7 +261,7 @@ function FooterNote({ initial }: { initial: string }) {
   );
 }
 
-type QrCode = { mode: Mode; path: string; url: string; svg: string };
+type QrCode = { list: FixedKey; label: string; url: string; svg: string };
 type QrSource = { source: SiteSource; projectDomain: string | null; mismatch: boolean };
 type QrProps = QrSource & { codes: QrCode[]; autoUrl: string };
 
@@ -303,6 +304,49 @@ function QrSourceNote({ source, projectDomain, mismatch }: QrSource) {
   );
 }
 
+/** Colore del fondo di ogni carta, per riconoscerla a colpo d'occhio. */
+const SWATCH: Record<FixedKey, string> = { cena: "bg-[#f5f0e6]", dopocena: "bg-[#111109]", natale: "bg-[#10261b]" };
+
+function QrBlock({ code: c }: { code: QrCode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <p className="flex items-center gap-1.5 font-medium text-stone-900">
+        <span
+          aria-hidden
+          className={cn("size-3 rounded-full ring-1 ring-stone-300", SWATCH[c.list])}
+        />
+        {c.label}
+      </p>
+      <div
+        className="rounded-lg border border-stone-200 bg-white p-1.5 [&_svg]:h-auto [&_svg]:w-full"
+        role="img"
+        aria-label={`QR code ${c.label} per ${c.url}`}
+      >
+        <div dangerouslySetInnerHTML={{ __html: c.svg }} />
+      </div>
+      <a href={c.url} target="_blank" rel="noopener" className="font-mono text-xs break-all text-stone-700 underline underline-offset-2">
+        {c.url.replace(/^https?:\/\//, "")}
+      </a>
+      <div className="grid grid-cols-2 gap-1.5">
+        <a
+          href={`/admin/impostazioni/qr?listino=${c.list}&formato=svg`}
+          download
+          className="inline-flex h-10 items-center justify-center rounded-lg bg-stone-900 text-sm font-medium text-white"
+        >
+          SVG
+        </a>
+        <a
+          href={`/admin/impostazioni/qr?listino=${c.list}&formato=png`}
+          download
+          className="inline-flex h-10 items-center justify-center rounded-lg border border-stone-300 bg-white text-sm font-medium text-stone-900"
+        >
+          PNG
+        </a>
+      </div>
+    </div>
+  );
+}
+
 function QrCard({ codes, autoUrl, ...source }: QrProps) {
   return (
     <Card
@@ -311,42 +355,8 @@ function QrCard({ codes, autoUrl, ...source }: QrProps) {
     >
       <QrSourceNote {...source} />
       <div className="grid grid-cols-2 gap-3">
-        {codes.map((c) => (
-          <div key={c.mode} className="flex min-w-0 flex-col gap-2">
-            <p className="flex items-center gap-1.5 font-medium text-stone-900">
-              <span
-                aria-hidden
-                className={cn("size-3 rounded-full ring-1 ring-stone-300", c.mode === "LATE" ? "bg-stone-900" : "bg-[#f5f0e6]")}
-              />
-              {MODE_LABEL[c.mode]}
-            </p>
-            <div
-              className="rounded-lg border border-stone-200 bg-white p-1.5 [&_svg]:h-auto [&_svg]:w-full"
-              role="img"
-              aria-label={`QR code ${MODE_LABEL[c.mode]} per ${c.url}`}
-            >
-              <div dangerouslySetInnerHTML={{ __html: c.svg }} />
-            </div>
-            <a href={c.url} target="_blank" rel="noopener" className="font-mono text-xs break-all text-stone-700 underline underline-offset-2">
-              {c.url.replace(/^https?:\/\//, "")}
-            </a>
-            <div className="grid grid-cols-2 gap-1.5">
-              <a
-                href={`/admin/impostazioni/qr?listino=${c.path}&formato=svg`}
-                download
-                className="inline-flex h-10 items-center justify-center rounded-lg bg-stone-900 text-sm font-medium text-white"
-              >
-                SVG
-              </a>
-              <a
-                href={`/admin/impostazioni/qr?listino=${c.path}&formato=png`}
-                download
-                className="inline-flex h-10 items-center justify-center rounded-lg border border-stone-300 bg-white text-sm font-medium text-stone-900"
-              >
-                PNG
-              </a>
-            </div>
-          </div>
+        {codes.filter((c) => c.list !== "natale").map((c) => (
+          <QrBlock key={c.list} code={c} />
         ))}
       </div>
       <p className="text-xs text-stone-600">
@@ -387,6 +397,43 @@ function QrCard({ codes, autoUrl, ...source }: QrProps) {
           {autoUrl.replace(/^https?:\/\//, "")}
         </a>
         , segue invece l&apos;orario o il listino scelto in alto: va bene per il sito e i social.
+      </p>
+    </Card>
+  );
+}
+
+/** Listino speciale: prezzi del dopocena + 10 €, con indirizzo, QR e cartoncino propri. */
+function NataleCard({ code }: { code?: QrCode }) {
+  if (!code) return null;
+  return (
+    <Card
+      title="Aperitivo di Natale"
+      description="La carta del dopocena con 10 € in più su ogni vino. Si aggiorna da sola quando cambi prezzi o vini. Cena e Dopocena non cambiano."
+    >
+      <div className="mx-auto w-44">
+        <QrBlock code={code} />
+      </div>
+      <div className="grid gap-2">
+        <a
+          href="/admin/impostazioni/qr/cartoncini?listino=natale&per=casa"
+          target="_blank"
+          rel="noopener"
+          className="inline-flex h-11 items-center justify-center rounded-lg bg-stone-900 font-medium text-white"
+        >
+          Cartoncini da stampare a casa (A4)
+        </a>
+        <a
+          href="/admin/impostazioni/qr/cartoncini?listino=natale&per=tipografia"
+          target="_blank"
+          rel="noopener"
+          className="inline-flex h-11 items-center justify-center rounded-lg border border-stone-300 bg-white font-medium text-stone-900"
+        >
+          Cartoncino per la tipografia (A6)
+        </a>
+      </div>
+      <p className="text-xs text-stone-600">
+        Verde e oro, per non confonderlo con il Dopocena. Sull&apos;A4 ci sono due cartoncini uguali: stampa a grandezza reale (100%).
+        Le vendite registrano il prezzo del listino scelto in alto, non questo.
       </p>
     </Card>
   );

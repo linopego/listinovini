@@ -1,15 +1,15 @@
 import "server-only";
 import QRCode from "qrcode";
 import { siteUrl } from "@/lib/env";
-import { MODE_PATH, type Mode } from "@/lib/listino";
+import type { FixedKey } from "@/lib/listino";
 
 /**
  * Indirizzo pubblico della carta, quello che va nel QR:
- * - senza `mode`: /gelsi, che segue l'orario;
- * - con `mode`: /gelsi/cena o /gelsi/dopocena, sempre quel listino.
+ * - senza `list`: /gelsi, che segue l'orario;
+ * - con `list`: /gelsi/cena, /gelsi/dopocena o /gelsi/natale, sempre quel listino.
  */
-export function publicUrl(slug: string, mode?: Mode): string {
-  return `${siteUrl()}/${slug}${mode ? `/${MODE_PATH[mode]}` : ""}`;
+export function publicUrl(slug: string, list?: FixedKey): string {
+  return `${siteUrl()}/${slug}${list ? `/${list}` : ""}`;
 }
 
 

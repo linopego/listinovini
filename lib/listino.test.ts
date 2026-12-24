@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import wines from "@/prisma/wines.json";
 import {
-  MODE_PATH,
-  modeFromPath,
+  FIXED_LISTS,
+  fixedFromPath,
+  withExtra,
   displayName,
   formatEuro,
   formatLabel,
@@ -24,6 +25,8 @@ import {
   type ModeRules,
   type PriceRules,
   type PromoRule,
+  type PublicListino,
+  type PublicWine,
   type StockRules,
   type VenueRules,
 } from "./listino";
@@ -444,13 +447,36 @@ describe("resolveListino: dati per la vetrina", () => {
   });
 });
 
-describe("Indirizzi fissi dei due listini", () => {
-  it("cena e dopocena, con qualche variante di scrittura", () => {
-    expect(MODE_PATH).toEqual({ DINNER: "cena", LATE: "dopocena" });
-    expect(modeFromPath("cena")).toBe("DINNER");
-    expect(modeFromPath("dopocena")).toBe("LATE");
-    expect(modeFromPath("Dopo-Cena")).toBe("LATE");
-    expect(modeFromPath("pranzo")).toBeNull();
-    expect(modeFromPath("")).toBeNull();
+describe("Listini con indirizzo fisso", () => {
+  it("cena, dopocena e natale, con qualche variante di scrittura", () => {
+    expect(fixedFromPath("cena")).toBe(FIXED_LISTS.cena);
+    expect(fixedFromPath("dopocena")).toBe(FIXED_LISTS.dopocena);
+    expect(fixedFromPath("Dopo-Cena")).toBe(FIXED_LISTS.dopocena);
+    expect(fixedFromPath("natale")).toBe(FIXED_LISTS.natale);
+    expect(fixedFromPath("aperitivo-di-natale")).toBe(FIXED_LISTS.natale);
+    expect(fixedFromPath("pranzo")).toBeNull();
+    expect(fixedFromPath("constructor")).toBeNull();
+    expect(fixedFromPath("")).toBeNull();
+  });
+
+  it("cena e dopocena senza aumenti; natale è il dopocena + 10 €", () => {
+    expect(FIXED_LISTS.cena).toMatchObject({ mode: "DINNER", extraCents: 0 });
+    expect(FIXED_LISTS.dopocena).toMatchObject({ mode: "LATE", extraCents: 0 });
+    expect(FIXED_LISTS.natale).toMatchObject({ mode: "LATE", extraCents: 1000 });
+  });
+
+  it("withExtra alza ogni prezzo, anche in evidenza e in promo, senza toccare l'originale", () => {
+    const wine = (id: string, priceCents: number, listPriceCents: number | null) => ({ id, priceCents, listPriceCents }) as PublicWine;
+    const base: PublicListino = {
+      mode: "LATE",
+      nextChangeAt: null,
+      sections: [{ key: "rossi", title: "Rossi", subtitle: null, wines: [wine("a", 8000, null), wine("b", 3000, 5000)] }],
+      highlights: [wine("b", 3000, 5000)],
+    };
+    const r = withExtra(base, 1000);
+    expect(r.sections[0].wines.map((w) => [w.priceCents, w.listPriceCents])).toEqual([[9000, null], [4000, 6000]]);
+    expect(r.highlights[0]).toMatchObject({ priceCents: 4000, listPriceCents: 6000 });
+    expect(base.sections[0].wines[0].priceCents).toBe(8000);
+    expect(withExtra(base, 0)).toBe(base);
   });
 });

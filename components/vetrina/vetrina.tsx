@@ -20,6 +20,7 @@ type Sub = { key: string; subtitle: string | null; wines: PublicWine[] };
 type Group = { id: string; title: string; subs: Sub[] };
 
 const THEME_COLOR = { DINNER: "#F5F0E6", LATE: "#111109" } as const;
+const EDITION_COLOR = { natale: "#10261B" } as const;
 
 /** Sezioni consecutive con lo stesso titolo ("Bollicine") formano un blocco con le sue sottosezioni. */
 function buildGroups(sections: PublicSection[]): Group[] {
@@ -47,10 +48,13 @@ export function Vetrina({
   listino,
   venue,
   serverNow,
+  edition,
 }: {
   listino: PublicListino;
   venue: VenuePublicInfo;
   serverNow: string;
+  /** Listino speciale: nome sotto il titolo e colori propri (vetrina.css, data-edition). */
+  edition?: { key: "natale"; label: string };
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -178,19 +182,25 @@ export function Vetrina({
   const showHighlights = !filtering && listino.highlights.length > 0;
 
   return (
-    <div ref={rootRef} className="vetrina" data-mode={mode}>
-      <meta name="theme-color" content={THEME_COLOR[listino.mode]} />
+    <div ref={rootRef} className="vetrina" data-mode={mode} data-edition={edition?.key}>
+      <meta name="theme-color" content={edition ? EDITION_COLOR[edition.key] : THEME_COLOR[listino.mode]} />
       <AutoRefresh nextChangeAt={listino.nextChangeAt} serverNow={serverNow} />
 
       <header className="v-wrap v-hero">
         <h1 className="v-sr">
-          Carta Vini · {venue.name}
+          Carta Vini · {edition && `${edition.label} · `}
+          {venue.name}
         </h1>
         <Logo className="v-logo" title={venue.name} />
         <span className="v-hero-rule" aria-hidden />
         <p className="v-hero-title" aria-hidden>
           Carta Vini
         </p>
+        {edition && (
+          <p className="v-hero-edition" aria-hidden>
+            {edition.label}
+          </p>
+        )}
       </header>
 
       <div ref={anchorRef} />

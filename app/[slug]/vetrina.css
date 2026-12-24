@@ -37,12 +37,25 @@
   color-scheme: dark;
 }
 
+/* Aperitivo di Natale: il tema scuro del dopocena, in verde bosco e oro. */
+.vetrina[data-edition="natale"] {
+  --bg: #10261b;
+  --text: #f3ebd9;
+  --accent: #d6b878;
+  --price: #e6c98e;
+  --muted: #b99a63;
+  --rule: #a08250;
+}
+
 /* Lo sfondo oltre i bordi (rimbalzo dello scorrimento, barre del browser) segue il tema. */
 html:has(.vetrina[data-mode="dinner"]) {
   background: #f5f0e6;
 }
 html:has(.vetrina[data-mode="late"]) {
   background: #111109;
+}
+html:has(.vetrina[data-edition="natale"]) {
+  background: #10261b;
 }
 
 .vetrina ::selection {
@@ -107,6 +120,16 @@ html:has(.vetrina[data-mode="late"]) {
   color: var(--accent);
   /* compensa lo spazio dopo l'ultima lettera, per centrare otticamente */
   padding-left: 0.42em;
+}
+
+.v-hero-edition {
+  margin: 14px 0 0;
+  font-family: var(--serif-italic);
+  font-style: italic;
+  font-weight: 300;
+  font-size: 34px;
+  line-height: 1.15;
+  color: var(--accent);
 }
 
 /* ───────────── Barra fissa: ricerca, filtri, schede ───────────── */

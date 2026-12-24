@@ -62,16 +62,24 @@ export type PromoRule = {
 export const MODE_LABEL: Record<Mode, string> = { DINNER: "Cena", LATE: "Dopocena" };
 
 /**
- * Indirizzi fissi dei due listini, uno per QR: /gelsi/cena e /gelsi/dopocena aprono sempre
- * il loro, a qualunque ora e qualunque cosa sia scelta nel retro. /gelsi segue l'orario.
+ * Listini con un indirizzo (e un QR) fisso: /gelsi/cena, /gelsi/dopocena, /gelsi/natale aprono
+ * sempre il loro, a qualunque ora e qualunque cosa sia scelta nel retro. /gelsi segue l'orario.
+ * `extraCents` si aggiunge al prezzo di ogni vino di quella modalità, promo comprese.
  */
-export const MODE_PATH: Record<Mode, string> = { DINNER: "cena", LATE: "dopocena" };
+export type FixedKey = "cena" | "dopocena" | "natale";
+export type FixedList = { key: FixedKey; label: string; mode: Mode; extraCents: number };
 
-/** "cena" → DINNER, "dopocena" → LATE (anche "Dopocena", "dopo-cena"); altrimenti null. */
-export function modeFromPath(segment: string): Mode | null {
+export const FIXED_LISTS: Record<FixedKey, FixedList> = {
+  cena: { key: "cena", label: MODE_LABEL.DINNER, mode: "DINNER", extraCents: 0 },
+  dopocena: { key: "dopocena", label: MODE_LABEL.LATE, mode: "LATE", extraCents: 0 },
+  natale: { key: "natale", label: "Aperitivo di Natale", mode: "LATE", extraCents: 1000 },
+};
+
+/** "cena", "dopocena" (anche "Dopo-Cena"), "natale" (anche "aperitivo-di-natale") → listino fisso; altrimenti null. */
+export function fixedFromPath(segment: string): FixedList | null {
   const s = segment.toLowerCase().replace(/[-_]/g, "");
-  if (s === "cena") return "DINNER";
-  if (s === "dopocena") return "LATE";
+  if (s === "cena" || s === "dopocena" || s === "natale") return FIXED_LISTS[s];
+  if (s === "aperitivodinatale" || s === "aperitivonatale") return FIXED_LISTS.natale;
   return null;
 }
 
@@ -452,4 +460,19 @@ export function resolveListino(input: {
 
   const next = nextChangeAt(venue, input.promos, now);
   return { mode, nextChangeAt: next ? next.toISOString() : null, sections, highlights };
+}
+
+/** Lo stesso listino con ogni prezzo aumentato di `extraCents` (anche quello barrato delle promo). */
+export function withExtra(listino: PublicListino, extraCents: number): PublicListino {
+  if (extraCents === 0) return listino;
+  const raise = (w: PublicWine): PublicWine => ({
+    ...w,
+    priceCents: w.priceCents + extraCents,
+    listPriceCents: w.listPriceCents === null ? null : w.listPriceCents + extraCents,
+  });
+  return {
+    ...listino,
+    sections: listino.sections.map((s) => ({ ...s, wines: s.wines.map(raise) })),
+    highlights: listino.highlights.map(raise),
+  };
 }

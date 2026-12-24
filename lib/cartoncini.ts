@@ -2,7 +2,7 @@
  * Cartoncini da tavolo con i QR della carta, in PDF vettoriale pronto per la stampa.
  *
  * Stesso stile della carta: logo, Cormorant Garamond e Jost, i due temi (chiaro per la cena,
- * scuro e oro per il dopocena). Il QR è disegnato a vettori, nero su chiaro anche nel tema
+ * scuro e oro per il dopocena, verde e oro per l'aperitivo di Natale). Il QR è disegnato a vettori, nero su chiaro anche nel tema
  * scuro, con il margine bianco che serve alle fotocamere. Le scritte sono convertite in
  * tracciati: il file non dipende dai font installati in tipografia.
  *
@@ -17,9 +17,9 @@ import path from "node:path";
 import * as fontkit from "fontkit";
 import { PDFDocument, rgb, type PDFPage, type RGB } from "pdf-lib";
 import QRCode from "qrcode";
-import { MODE_LABEL, type Mode } from "@/lib/listino";
+import { FIXED_LISTS, type FixedKey } from "@/lib/listino";
 
-export type Cartoncino = { mode: Mode; url: string };
+export type Cartoncino = { list: FixedKey; url: string };
 export type Impaginazione = "tipografia" | "casa";
 
 const MM = 72 / 25.4; // punti tipografici per millimetro
@@ -35,9 +35,10 @@ function hex(h: string): RGB {
 }
 
 // Le palette della carta (app/[slug]/vetrina.css).
-const THEMES: Record<Mode, Theme> = {
-  DINNER: { bg: hex("#F5F0E6"), ink: hex("#1A1610"), accent: hex("#5C3F18"), rule: hex("#A6885D"), panel: hex("#FFFFFF"), modules: hex("#1A1610") },
-  LATE: { bg: hex("#111109"), ink: hex("#F0E8D4"), accent: hex("#C9A96E"), rule: hex("#8C6E41"), panel: hex("#F5F0E6"), modules: hex("#111109") },
+const THEMES: Record<FixedKey, Theme> = {
+  cena: { bg: hex("#F5F0E6"), ink: hex("#1A1610"), accent: hex("#5C3F18"), rule: hex("#A6885D"), panel: hex("#FFFFFF"), modules: hex("#1A1610") },
+  dopocena: { bg: hex("#111109"), ink: hex("#F0E8D4"), accent: hex("#C9A96E"), rule: hex("#8C6E41"), panel: hex("#F5F0E6"), modules: hex("#111109") },
+  natale: { bg: hex("#10261B"), ink: hex("#F3EBD9"), accent: hex("#D6B878"), rule: hex("#A08250"), panel: hex("#F5F0E6"), modules: hex("#10261B") },
 };
 
 type Face = fontkit.Font;
@@ -131,7 +132,7 @@ function drawQr(page: PDFPage, url: string, o: { x: number; y: number; size: num
 
 /** Un cartoncino A6 con l'angolo in basso a sinistra del formato finito in (ox, oy), in punti. */
 function drawCard(page: PDFPage, card: Cartoncino, assets: Assets, ox: number, oy: number, bleed: number) {
-  const t = THEMES[card.mode];
+  const t = THEMES[card.list];
   const X = (mm: number) => ox + mm * MM; // da sinistra
   const Y = (mm: number) => oy + (H - mm) * MM; // dall'alto
   const cx = X(W / 2);
@@ -146,11 +147,13 @@ function drawCard(page: PDFPage, card: Cartoncino, assets: Assets, ox: number, o
   const lh = assets.logo.h * scale;
   page.drawSvgPath(assets.logo.d, { x: cx - (lw * MM) / 2 - assets.logo.x * scale, y: Y(12) + assets.logo.y * scale, scale, color: t.ink });
 
-  // Filetto, CARTA VINI, Cena / Dopocena
+  // Filetto, CARTA VINI, nome del listino (rimpicciolito se è lungo)
   const below = 12 + lh / MM;
   page.drawLine({ start: { x: cx - 5 * MM, y: Y(below + 5) }, end: { x: cx + 5 * MM, y: Y(below + 5) }, thickness: 0.6, color: t.rule });
   centered(page, "CARTA VINI", { cx, y: Y(below + 11), face: assets.sans, size: 7.2, tracking: 0.42, color: t.accent });
-  centered(page, MODE_LABEL[card.mode], { cx, y: Y(below + 23), face: assets.serifItalic, size: 31, color: t.accent });
+  const label = FIXED_LISTS[card.list].label;
+  const fit = Math.min(1, (76 * MM) / textPath(assets.serifItalic, label, 31).width);
+  centered(page, label, { cx, y: Y(below + 23), face: assets.serifItalic, size: 31 * fit, color: t.accent });
 
   // QR su riquadro chiaro, con doppio filetto
   const qs = 46;
