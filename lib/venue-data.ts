@@ -88,6 +88,7 @@ export async function getVenueSnapshot(slug: string): Promise<VenueSnapshot | nu
         featured: true,
         priceCents: true,
         latePriceCents: true,
+        natalePriceCents: true,
         isActive: true,
         trackStock: true,
         stock: true,

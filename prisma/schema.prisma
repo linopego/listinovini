@@ -141,6 +141,7 @@ model Wine {
   // Prezzi (centesimi)
   priceCents     Int // prezzo cena
   latePriceCents Int? // prezzo dopocena forzato; null = regola del locale
+  natalePriceCents Int? // prezzo dell'aperitivo di Natale; null = dopocena + 10 €
   costCents      Int? // costo d'acquisto — PRIVATO, mai nella vetrina
 
   // Vetrina

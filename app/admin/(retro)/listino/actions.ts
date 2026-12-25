@@ -165,6 +165,7 @@ const wineSchema = z.object({
   description: optionalText(1000),
   priceCents: cents.min(100, "Scrivi il prezzo cena."),
   latePriceCents: cents.nullable(),
+  natalePriceCents: cents.nullable(),
   costCents: cents.nullable(),
   lowStockAt: z.number().int().min(0).max(999).nullable(),
   isActive: z.boolean(),

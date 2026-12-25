@@ -203,6 +203,7 @@ export type WineDetail = {
   description: string | null;
   priceCents: number;
   latePriceCents: number | null;
+  natalePriceCents: number | null;
   costCents: number | null;
   lowStockAt: number | null;
   isActive: boolean;
@@ -229,6 +230,7 @@ export async function getWineDetail(venue: RetroVenue, wineId: string): Promise<
       description: true,
       priceCents: true,
       latePriceCents: true,
+      natalePriceCents: true,
       costCents: true,
       lowStockAt: true,
       isActive: true,

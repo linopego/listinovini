@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Vetrina } from "@/components/vetrina/vetrina";
-import { magnumsAtDouble, resolveListino, withExtra, type FixedList } from "@/lib/listino";
+import { magnumsAtDouble, natalePrices, resolveListino, withExtra, type FixedList } from "@/lib/listino";
 import { getVenueSnapshot } from "@/lib/venue-data";
 
 /**
@@ -29,7 +29,7 @@ export async function renderVetrina(slug: string, fixed?: FixedList) {
   // automatico, la pagina si aggiorna solo per prezzi e promo.
   const venue = fixed ? { ...snapshot.venue, listMode: fixed.mode } : snapshot.venue;
   const base = resolveListino({ ...snapshot, venue, now });
-  const listino = fixed?.extraCents ? withExtra(base, fixed.extraCents, magnumsAtDouble(snapshot.wines, venue, fixed.mode)) : base;
+  const listino = fixed?.key === "natale" ? withExtra(base, fixed.extraCents, magnumsAtDouble(snapshot.wines, venue, fixed.mode), natalePrices(snapshot.wines)) : base;
   const { name, address, website, footerNote } = snapshot.venue;
 
   return (

@@ -32,7 +32,7 @@ Neon (`eu-central-1`): ogni lettura dal database resta in Europa.
   sia scelta nel retro: si stampano entrambi e al tavolo si porta quello giusto.
 - `/gelsi/natale` è l'«Aperitivo di Natale»: la carta del dopocena con 10 € in più su ogni vino, 20 € sulle magnum
   che costano il doppio della loro bottiglia (`FIXED_LISTS`
-  in `lib/listino.ts`), in verde e oro, con QR e cartoncini propri in Impostazioni.
+  in `lib/listino.ts`), salvo i vini con un «Prezzo Natale» nella scheda; in verde e oro, con QR e cartoncini propri in Impostazioni.
 - `/gelsi` (senza listino) segue l'orario o il listino scelto nel retro: per sito e social.
 - Le vendite registrano il prezzo del listino scelto nel retro.
 - **Impostazioni → Cartoncini da tavolo**: i due QR impaginati nello stile della carta (Cena chiaro,

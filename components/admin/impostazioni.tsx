@@ -408,7 +408,7 @@ function NataleCard({ code }: { code?: QrCode }) {
   return (
     <Card
       title="Aperitivo di Natale"
-      description="La carta del dopocena con 10 € in più su ogni vino (20 € sulle magnum, che restano il doppio della bottiglia). Si aggiorna da sola quando cambi prezzi o vini. Cena e Dopocena non cambiano."
+      description="La carta del dopocena con 10 € in più su ogni vino (20 € sulle magnum, che restano il doppio della bottiglia). Dove hai scritto un «Prezzo Natale» nella scheda del vino vale quello. Cena e Dopocena non cambiano."
     >
       <div className="mx-auto w-44">
         <QrBlock code={code} />

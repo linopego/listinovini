@@ -29,6 +29,7 @@ type FormState = {
   description: string;
   price: string;
   latePrice: string;
+  natalePrice: string;
   cost: string;
   lowStockAt: string;
   isActive: boolean;
@@ -49,6 +50,7 @@ function initialState(wine: Partial<WineDetail> | null, sectionId: string): Form
     description: wine?.description ?? "",
     price: euroInput(wine?.priceCents),
     latePrice: euroInput(wine?.latePriceCents),
+    natalePrice: euroInput(wine?.natalePriceCents),
     cost: euroInput(wine?.costCents),
     lowStockAt: wine?.lowStockAt != null ? String(wine.lowStockAt) : "",
     isActive: wine?.isActive ?? true,
@@ -95,6 +97,7 @@ export function WineForm({
 
   const price = parseEuro(f.price);
   const late = optionalCents(f.latePrice);
+  const natale = optionalCents(f.natalePrice);
   const cost = optionalCents(f.cost);
   const vintage = optionalInt(f.vintage);
   const sizeMl = Number(f.sizeMl);
@@ -114,6 +117,7 @@ export function WineForm({
     if (vintage !== null && (!Number.isInteger(vintage) || vintage < 1900 || vintage > 2100)) e.vintage = "Annata non valida.";
     if (price == null || price < 100) e.price = "Scrivi il prezzo cena, es. 55 o 55,50.";
     if (f.latePrice.trim() && late == null) e.latePrice = "Importo non valido.";
+    if (f.natalePrice.trim() && natale == null) e.natalePrice = "Importo non valido.";
     if (f.cost.trim() && cost == null) e.cost = "Importo non valido.";
     const low = optionalInt(f.lowStockAt);
     if (low !== null && (!Number.isInteger(low) || low > 999)) e.lowStockAt = "Numero di bottiglie non valido.";
@@ -135,6 +139,7 @@ export function WineForm({
       description: f.description,
       priceCents: price as number,
       latePriceCents: late,
+      natalePriceCents: natale,
       costCents: cost,
       lowStockAt: low,
       isActive: f.isActive,
@@ -311,6 +316,14 @@ export function WineForm({
             />
           </Field>
         </div>
+        <Field label="Prezzo Natale (€)" error={errors.natalePrice} hint="Per l'aperitivo di Natale. Vuoto = dopocena + 10 € (+ 20 € le magnum al doppio della bottiglia).">
+          <Input
+            inputMode="decimal"
+            value={f.natalePrice}
+            onChange={(e) => set("natalePrice", e.target.value)}
+            className="tabular-nums"
+          />
+        </Field>
         <Field label="Costo d'acquisto (€)" error={errors.cost} hint="Privato: non compare mai in carta.">
           <Input inputMode="decimal" value={f.cost} onChange={(e) => set("cost", e.target.value)} placeholder="es. 22" className="tabular-nums" />
         </Field>

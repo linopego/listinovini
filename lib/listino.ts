@@ -354,6 +354,8 @@ export type ListinoWine = WinePrices &
     featured: boolean;
     /** Id delle promo collegate al vino. */
     promoIds: readonly string[];
+    /** Prezzo dell'aperitivo di Natale scritto nella scheda; assente o null = dopocena + 10 €. */
+    natalePriceCents?: number | null;
   };
 
 /**
@@ -478,13 +480,21 @@ export function magnumsAtDouble(
   return new Set(wines.filter((w) => w.sizeMl === 1500 && bottles.has(key(w, listPrice(w, rules, mode)))).map((w) => w.id));
 }
 
+/** Prezzi di Natale scritti nella scheda dei vini (chi non ce l'ha segue dopocena + 10 €). */
+export function natalePrices(wines: readonly { id: string; natalePriceCents?: number | null }[]): Map<string, number> {
+  return new Map(wines.flatMap((w) => (w.natalePriceCents == null ? [] : [[w.id, w.natalePriceCents] as const])));
+}
+
 /**
  * Lo stesso listino con ogni prezzo aumentato di `extraCents` (anche quello barrato delle promo).
  * I vini in `twice` (magnumsAtDouble) aumentano del doppio: restano il doppio della bottiglia.
+ * I vini in `own` hanno un prezzo scritto a mano, che vale così com'è, senza promo.
  */
-export function withExtra(listino: PublicListino, extraCents: number, twice: ReadonlySet<string> = new Set()): PublicListino {
-  if (extraCents === 0) return listino;
+export function withExtra(listino: PublicListino, extraCents: number, twice: ReadonlySet<string> = new Set(), own: ReadonlyMap<string, number> = new Map()): PublicListino {
+  if (extraCents === 0 && own.size === 0) return listino;
   const raise = (w: PublicWine): PublicWine => {
+    const written = own.get(w.id);
+    if (written !== undefined) return { ...w, priceCents: written, listPriceCents: null, promoTitle: null };
     const extra = twice.has(w.id) ? extraCents * 2 : extraCents;
     return {
       ...w,

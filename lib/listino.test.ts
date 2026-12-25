@@ -4,6 +4,7 @@ import {
   FIXED_LISTS,
   fixedFromPath,
   magnumsAtDouble,
+  natalePrices,
   withExtra,
   displayName,
   formatEuro,
@@ -481,6 +482,21 @@ describe("Listini con indirizzo fisso", () => {
     expect(withExtra(base, 0)).toBe(base);
     // Una magnum al doppio della bottiglia aumenta del doppio
     expect(withExtra(base, 1000, new Set(["a"])).sections[0].wines.map((w) => w.priceCents)).toEqual([10000, 4000]);
+  });
+
+  it("il prezzo di Natale scritto nella scheda vale così com'è; gli altri seguono il dopocena", () => {
+    const own = natalePrices([{ id: "b", natalePriceCents: 5500 }, { id: "a", natalePriceCents: null }]);
+    expect([...own]).toEqual([["b", 5500]]);
+    const wine = (id: string, priceCents: number, listPriceCents: number | null) => ({ id, priceCents, listPriceCents, promoTitle: listPriceCents ? "Promo" : null }) as PublicWine;
+    const base: PublicListino = {
+      mode: "LATE",
+      nextChangeAt: null,
+      sections: [{ key: "rossi", title: "Rossi", subtitle: null, wines: [wine("a", 8000, null), wine("b", 3000, 5000)] }],
+      highlights: [],
+    };
+    const [a, b] = withExtra(base, 1000, new Set(["b"]), own).sections[0].wines;
+    expect(a.priceCents).toBe(9000);
+    expect(b).toMatchObject({ priceCents: 5500, listPriceCents: null, promoTitle: null });
   });
 
   it("magnumsAtDouble: solo le magnum al doppio esatto della bottiglia dello stesso produttore", () => {
